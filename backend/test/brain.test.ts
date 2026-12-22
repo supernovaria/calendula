@@ -135,6 +135,16 @@ describe('the brain', () => {
     expect(core.needsYou.open().map((i) => i.kind)).not.toContain('connection_broken');
   });
 
+  it('forgets a reconnect abandoned on Google\'s pages once its sign-in could no longer finish', async () => {
+    await link(core, g, session, 'main', NEW_ACCOUNT);
+    await send(core, 'POST', '/api/v1/connections/main/reconnect', cookie());
+    const view = async () => (await jsonOf(get(core, '/api/v1/connections', cookie()))).connections[0];
+    expect(await view()).toMatchObject({ status: 'ok', pending: { kind: 'reconnect' } });
+    clock.advance(16 * 60_000);
+    expect(await view()).toMatchObject({ status: 'ok', pending: null });
+    expect(core.connections.get('main')!.pending_kind).toBeNull(); // cleared, not just hidden
+  });
+
   it('the "reconnect" action of a broken connection starts the link from a POST', async () => {
     await link(core, g, session, 'main', NEW_ACCOUNT);
     core.needsYou.add('connection_broken', { role: 'main' });

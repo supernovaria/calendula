@@ -117,9 +117,24 @@ describe('VAPID', () => {
       return new Response(null, { status: 201 });
     };
     await sendPush(fetcher, { endpoint: 'https://fcm.googleapis.com/x', p256dh, auth: V.auth }, { kind: 'test' }, vapid, Date.now());
-    expect(seen!.redirect).toBe('error');
+    // Workers reject redirect: 'error' outright (it threw on every push live); 'manual' never follows.
+    expect(seen!.redirect).toBe('manual');
     const k = /k=([^,\s]+)/.exec(new Headers(seen!.headers).get('Authorization')!)![1]!;
     expect(k).toBe(b64urlEncode(pubRaw));
     expect(k).not.toMatch(/[=+/]/);
+  });
+
+  it('a redirect from the push service is a refusal, not delivered', async () => {
+    const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+    const vapid = {
+      publicKey: b64urlEncode(new Uint8Array((await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer)),
+      privateKey: b64urlEncode(new Uint8Array((await crypto.subtle.exportKey('pkcs8', pair.privateKey)) as ArrayBuffer)),
+      subject: 'mailto:x@example.invalid',
+    };
+    const ua = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+    const p256dh = b64urlEncode(new Uint8Array((await crypto.subtle.exportKey('raw', ua.publicKey)) as ArrayBuffer));
+    const fetcher: typeof fetch = async () => new Response(null, { status: 302, headers: { Location: 'https://elsewhere.example/' } });
+    const r = await sendPush(fetcher, { endpoint: 'https://fcm.googleapis.com/x', p256dh, auth: V.auth }, { kind: 'test' }, vapid, Date.now());
+    expect(r).toEqual({ status: 'rejected', push_service_status: 302 });
   });
 });

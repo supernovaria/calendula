@@ -38,6 +38,7 @@ export interface ConnectionView {
 
 const ctx = (role: string, field: string) => `connections/${role}/${field}`;
 const REUSE_MARGIN_MS = 5 * 60_000;
+const PENDING_TTL_MS = 15 * 60_000;
 
 export class Connections {
   private readonly cache = new Map<ConnectionRole, { token: string; expiresAt: number }>();
@@ -93,6 +94,20 @@ export class Connections {
       kind, kind ? this.deps.now() : null, role);
   }
 
+  /**
+   * A reconnect only waits as long as its sign-in can still finish (the OAuth state lives
+   * 10 minutes). One abandoned on Google's pages is forgotten after that, so it can't stick.
+   */
+  private livePending(row: ConnectionRow): { kind: string; since: number } | null {
+    if (!row.pending_kind) return null;
+    const since = row.pending_since ?? 0;
+    if (this.deps.now() - since > PENDING_TTL_MS) {
+      this.setPending(row.role, null);
+      return null;
+    }
+    return { kind: row.pending_kind, since };
+  }
+
   invalidate(role: ConnectionRole): void {
     this.cache.delete(role);
   }
@@ -142,7 +157,7 @@ export class Connections {
             status: row.status,
             last_error_code: row.last_error_code,
             connected_at: row.connected_at,
-            pending: row.pending_kind ? { kind: row.pending_kind, since: row.pending_since ?? 0 } : null,
+            pending: this.livePending(row),
           }
         : { role, connected: false, email: null, status: 'not_connected', last_error_code: null, connected_at: null, pending: null });
     }

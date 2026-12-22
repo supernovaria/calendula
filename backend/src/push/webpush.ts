@@ -125,20 +125,23 @@ export async function sendPush(
   opts: { ttlSeconds?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high' } = {}
 ): Promise<PushResult> {
   const body = await encryptPayload(utf8(JSON.stringify(payload)), sub.p256dh, sub.auth);
+  // Outside the try: a broken VAPID key is our fault, not an unreachable push service.
+  const authorization = await vapidAuthorization(sub.endpoint, vapid, nowMs);
   let res: Response;
   try {
     res = await fetcher(sub.endpoint, {
       method: 'POST',
       headers: {
-        Authorization: await vapidAuthorization(sub.endpoint, vapid, nowMs),
+        Authorization: authorization,
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
         TTL: String(opts.ttlSeconds ?? 86400),
         Urgency: opts.urgency ?? 'normal',
       },
       body: buf(body),
-      // Never carry the message (and its VAPID token) somewhere else.
-      redirect: 'error',
+      // Never carry the message (and its VAPID token) somewhere else. Workers only offer
+      // 'follow' or 'manual' ('error' throws), so a redirect comes back as a 3xx: rejected below.
+      redirect: 'manual',
     });
   } catch {
     return { status: 'network_error', push_service_status: 0 };
