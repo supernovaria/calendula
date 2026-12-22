@@ -1,0 +1,40 @@
+/* Overview (reference: docs/design/reference/RFDesktop.dc.html, RFPhone.dc.html). */
+
+.checked { min-width: 88px; text-align: right; font-size: var(--fs-control); }
+.checked .skeleton { margin-left: auto; }
+.check-error { color: var(--danger); }
+
+.overview-cards { display: flex; gap: var(--gap); align-items: flex-start; }
+.needs-card { flex: 1; }
+.log-card { flex: 1.5; }
+
+.needs-item { display: flex; flex-direction: column; gap: 8px; padding: 12px var(--pad-card-x); }
+.needs-text { display: flex; flex-direction: column; gap: 1px; }
+.needs-title { font-weight: 500; }
+.needs-actions { display: flex; gap: 6px; }
+/* A lone Dismiss lines up with the text above it. */
+.needs-actions > .btn-ghost:first-child { margin-left: -8px; }
+.needs-item .inline-error { margin-top: 2px; }
+
+.log-row { display: flex; align-items: center; gap: 12px; padding: 9px var(--pad-card-x); min-height: 45px; }
+.log-icon {
+  flex: none; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--dim);
+}
+.log-text { flex: 1; min-width: 0; }
+.log-time { flex: none; font-size: var(--fs-meta); color: var(--dim); }
+.log-row .skeleton.sk-w-lg { flex: 1; }
+.log-foot { display: flex; align-items: center; gap: 12px; width: 100%; }
+.log-foot .card-link { margin-left: auto; align-self: center; }
+
+@media (max-width: 700px) {
+  .overview-cards { flex-direction: column; }
+  .needs-item { gap: 7px; padding: 10px var(--pad-card-x); }
+  .needs-title { font-size: 13.5px; }
+  .needs-item .meta { display: none; }
+  .log-row { gap: 10px; padding: 8px var(--pad-card-x); font-size: 13px; min-height: 41px; }
+  .log-icon { width: 24px; height: 24px; }
+  .log-time { font-size: var(--fs-small); }
+  /* The phone shows four rows (RFPhone). */
+  .log-card.is-collapsed .log-row:nth-child(n + 5) { display: none; }
+}

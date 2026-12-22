@@ -1,0 +1,18 @@
+{
+  "name": "calendar-migration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One-off copy of calendars from the old Google account to the new one.",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "migrate": "tsx src/cli.ts",
+    "test": "tsx --test test/*.test.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$comment": "What gets copied. Event titles in excludeSeriesTitles are matched case-insensitively as 'title contains'; wrap in slashes for a regex.",
+  "timeZone": "Europe/Berlin",
+  "excludeSeriesTitles": [
+    "old book club",
+    "monthly choir"
+  ],
+  "calendars": [
+    {
+      "key": "daily-agenda",
+      "oldId": "primary",
+      "target": "primary",
+      "rule": "window",
+      "month": "2026-12"
+    },
+    {
+      "key": "special-events",
+      "oldId": "<special-events-id>@group.calendar.google.com",
+      "target": "SPECIAL EVENTS",
+      "rule": "all"
+    },
+    {
+      "key": "events",
+      "oldId": "<events-id>@group.calendar.google.com",
+      "target": "Events",
+      "rule": "all"
+    },
+    {
+      "key": "travel",
+      "oldId": "<travel-id>@group.calendar.google.com",
+      "target": "Travel (🤖)",
+      "rule": "endedOnly"
+    }
+  ],
+  "writesPerSecond": 2,
+  "verifySampleSize": 20,
+  "hugeDescriptionChars": 8000
+}

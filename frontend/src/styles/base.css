@@ -1,0 +1,49 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow: hidden;
+}
+
+#app { height: 100%; }
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--fs-title); font-weight: 700; line-height: 1.3; }
+h2 { font-size: var(--fs-heading); font-weight: 700; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, button[aria-disabled="true"] { cursor: default; }
+a { color: var(--ink); text-decoration: none; }
+
+kbd {
+  font: inherit;
+  font-size: var(--fs-tiny);
+  padding: 0 5px;
+  border: var(--hair) solid var(--line);
+  border-radius: 4px;
+  color: var(--faint);
+}
+
+.num, time { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--fill); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.meta { font-size: var(--fs-meta); color: var(--dim); }
+.link-quiet { color: var(--dim); font-size: var(--fs-control); }
+.link-quiet:hover { color: var(--text); }
+/* Keeps its space while invisible (a label that swaps, a button that shows up later). */
+.is-hidden { visibility: hidden; }

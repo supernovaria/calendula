@@ -1,0 +1,65 @@
+/* A picture of Google Calendar (components/Gcal.tsx). Google's own look, toned to our surfaces:
+   Peacock for your events, Graphite for travel blocks, Lavender for subscribed feeds. */
+.gcal {
+  --gc-hour: 44px;
+  --gc-label: 34px;
+  --gc-head: 26px;
+  --gc-line: color-mix(in srgb, var(--line) 70%, transparent);
+  --gc-peacock: #039be5;
+  --gc-peacock-wash: rgb(3 155 229 / .12);
+  --gc-graphite: #616161;
+  --gc-lavender: #9e8fd6;
+  border: var(--hair) solid var(--line); border-radius: 10px; overflow: hidden;
+  background: var(--surface); font-family: Roboto, Arial, var(--font, sans-serif); text-align: left;
+  user-select: none;
+}
+[data-mode="dark"] .gcal { --gc-graphite: #8a8a8f; }
+
+.gcal-head, .gcal-body { display: grid; grid-template-columns: var(--gc-label) 1fr; }
+.gcal-head { grid-template-columns: var(--gc-label) repeat(var(--gc-cols), 1fr); height: var(--gc-head); border-bottom: var(--hair) solid var(--line); }
+.gcal-head span { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--dim); }
+.gcal-head span + span { border-left: var(--hair) solid var(--line); }
+
+.gcal-hours { display: grid; grid-template-rows: repeat(var(--gc-rows), var(--gc-hour)); }
+.gcal-hours span { font-size: 9.5px; color: var(--faint); text-align: right; padding-right: 5px; transform: translateY(-6px); }
+.gcal-grid { position: relative; display: grid; grid-template-rows: repeat(var(--gc-rows), var(--gc-hour)); }
+.gcal-line { border-top: var(--hair) solid var(--gc-line); }
+.gcal-line:first-child { border-top: 0; }
+.gcal-col { display: none; }
+
+.gcal-ev {
+  position: absolute; top: calc(var(--top) + 1px); height: calc(var(--height) - 2px);
+  left: calc(var(--left) + 3px); width: calc(var(--width) - 7px);
+  border-radius: 5px; padding: 2px 6px; box-sizing: border-box; overflow: visible;
+  display: flex; flex-direction: column; font-size: 11px; line-height: 1.25;
+}
+.gcal-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gcal-sub { opacity: .85; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcal-ev.is-short { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; padding-bottom: 0; }
+/* Short blocks: one line, the title keeps its room and the details give way first. */
+.gcal-ev.is-short { font-size: 10px; min-height: 14px; }
+.gcal-ev.is-short .gcal-title { flex: 0 1 auto; }
+.gcal-ev.is-short .gcal-sub { flex: 0 1000 auto; min-width: 0; }
+
+.gcal-ev.is-yes { background: var(--gc-peacock); color: #fff; }
+.gcal-ev.is-invite { background: var(--surface); color: var(--gc-peacock); border: 1px solid var(--gc-peacock); }
+.gcal-ev.is-maybe {
+  color: var(--gc-peacock); border: 1px solid var(--gc-peacock);
+  background: repeating-linear-gradient(-45deg, var(--gc-peacock-wash) 0 5px, var(--surface) 5px 10px);
+}
+.gcal-ev.is-travel { background: var(--gc-graphite); color: #fff; }
+.gcal-ev.is-travel-maybe { background: var(--surface); color: var(--gc-graphite); border: 1px dashed var(--gc-graphite); }
+.gcal-ev.is-feed { background: var(--gc-lavender); color: #fff; opacity: .9; box-shadow: 0 0 0 1px var(--surface); }
+
+/* A numbered marker on the event's top right corner, matching the legend beside the picture. */
+.gcal-tag {
+  position: absolute; top: -8px; right: -7px; width: 18px; height: 18px; border-radius: 9px;
+  background: var(--fill); color: var(--on); font: 700 10.5px/18px var(--font, sans-serif); text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Google Calendar's Yes / No answer pill, in running text. */
+.gc-answer {
+  display: inline-block; padding: 0 8px; border: var(--hair) solid var(--line); border-radius: 10px;
+  line-height: 18px; font-size: var(--fs-control); color: var(--text); background: var(--surface);
+}

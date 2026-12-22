@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-mock/
+.wrangler/
+.dev.vars
+*.local
+
+# Local env files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Local only: planning notes with personal details, and the migration's real calendar IDs
+docs/PLAN.md
+docs/UI-SPEC.md
+docs/UI-DESIGN.md
+scripts/migrate/migrate.config.json
+__pycache__/

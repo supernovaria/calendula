@@ -1,0 +1,50 @@
+name = "calendar-helper"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The app's address. Cloudflare creates the DNS record and certificate for a custom domain on
+# deploy (the zone must be on this account). The workers.dev address stays on, but the worker
+# answers every request there with a 308 to PUBLIC_ORIGIN (front-door.ts).
+routes = [{ pattern = "calendula.nova-projects.cc", custom_domain = true }]
+workers_dev = true
+
+# One brain per installation (a SQLite-backed Durable Object, available on the free plan).
+[[durable_objects.bindings]]
+name = "BRAIN"
+class_name = "Brain"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Brain"]
+
+# Hourly safety net: nudges the brain, which renews and re-checks on its own alarm.
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+# The one origin the app is served from: your own domain (as in `routes` above), or
+# "https://calendar-helper.<you>.workers.dev" without one. Used for the OAuth redirect URI and
+# the Origin check; requests on any other host are redirected here.
+PUBLIC_ORIGIN = "https://calendula.nova-projects.cc"
+# Comma-separated Google account IDs (the "sub") or emails allowed to sign in.
+# ALLOWED_ACCOUNTS = ""
+
+# Secrets (wrangler secret put <NAME>), never in this file:
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+# MASTER_KEYS       JSON {"1":"<base64 of 32 random bytes>"}; the highest version encrypts, all decrypt
+# LOOKUP_KEY        base64 of 32 random bytes; hashes and event IDs; set once, never rotate
+# VAPID_PUBLIC_KEY  base64url, uncompressed P-256 point (65 bytes)
+# VAPID_PRIVATE_KEY base64url PKCS8
+# VAPID_SUBJECT     mailto: or https: contact
+# GOOGLE_MAPS_API_KEY (step 5)
+
+# The UI (Calendula): ../frontend's build output, served by this worker. The worker runs
+# first for every request (front-door.ts): /api, /auth, /manifest.webmanifest and
+# robots.txt are its own, the rest goes to ASSETS with the security headers added.
+# Unknown paths get index.html (the app's own routes). Build ../frontend before deploying.
+[assets]
+directory = "../frontend/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true

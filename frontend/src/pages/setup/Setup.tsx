@@ -1,0 +1,257 @@
+/**
+ * /setup, "Grow your own Calendula": what someone needs to run their own Calendula, and two ways to do it
+ * (their Claude, or by hand). A short form of docs/SETUP.md and docs/SETUP-FOR-CLAUDE.md: keep it
+ * in step with them, and fix the docs first when they change. Readable without signing in
+ * (app/PublicShell.tsx) and shown in the demo's menu; it asks nothing of the API.
+ */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { Icon } from '../../components/icons';
+import { AppLink, PageHeader } from '../../components/Page';
+import { Button } from '../../components/ui';
+import { scrollToSection } from '../travel/helpLink';
+import '../travel/travel.css';
+import './setup.css';
+
+export const SETUP_PATH = '/setup';
+
+/** The public code. Null until it's published: the page then says the link is coming. */
+const REPO_URL: string | null = null;
+const doc = (name: string) => (REPO_URL ? `${REPO_URL}/blob/master/docs/${name}` : null);
+
+type SectionId = 'need' | 'one' | 'cost' | 'claude' | 'yourself' | 'unverified';
+/** `toc`: a shorter name in "On this page". */
+const SECTIONS: Array<{ id: SectionId; title: string; toc?: string }> = [
+  { id: 'need', title: 'What you need' },
+  { id: 'one', title: 'Only one of the two?', toc: 'Only one of the two' },
+  { id: 'cost', title: 'What it costs' },
+  { id: 'claude', title: 'Let your Claude do it' },
+  { id: 'yourself', title: 'Do it yourself' },
+  { id: 'unverified', title: '“Google hasn’t verified this app”', toc: 'Google’s warning' },
+];
+
+function Section({ id, children }: { id: SectionId; children: ComponentChildren }) {
+  return (
+    <section class="help-section" id={id} aria-labelledby={`${id}-h`}>
+      <h2 id={`${id}-h`}><a class="help-anchor" href={`#${id}`}>{SECTIONS.find((s) => s.id === id)!.title}</a></h2>
+      {children}
+    </section>
+  );
+}
+
+const Kw = ({ children }: { children: string }) => <code class="kw">{children}</code>;
+
+/** A link to the code or one of its docs, or plain text while the code isn't public yet. */
+function RepoLink({ href, children }: { href: string | null; children: ComponentChildren }) {
+  if (!href) return <span class="setup-soon" title="The link follows when the code is public">{children}</span>;
+  return <a href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="external-link" size={12} class="setup-ext" /></a>;
+}
+
+const PROMPT = () =>
+  `Please set up my own Calendula from ${REPO_URL ?? '<link to the code>'}. ` +
+  'Read docs/SETUP-FOR-CLAUDE.md first, ask me everything you need from me in one go, then do the steps.';
+
+function CopyPrompt() {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+  // Without clipboard access, the words are selected instead, ready for Ctrl+C.
+  const selectText = () => {
+    const el = document.querySelector('.setup-prompt-text');
+    const sel = getSelection();
+    if (!el || !sel) return;
+    sel.selectAllChildren(el);
+  };
+  const copy = () => {
+    if (!navigator.clipboard) { selectText(); return; }
+    navigator.clipboard.writeText(PROMPT()).then(() => setCopied(true), selectText);
+  };
+  return (
+    <div class="setup-prompt">
+      <p class="setup-prompt-text">{PROMPT()}</p>
+      <Button size="sm" variant="outline" icon={copied ? 'check' : 'copy'} onClick={copy} aria-live="polite">
+        {copied ? 'Copied' : 'Copy'}
+      </Button>
+    </div>
+  );
+}
+
+function Setup({ standalone = false }: { standalone?: boolean; params?: Record<string, string> }) {
+  useEffect(() => { requestAnimationFrame(() => scrollToSection()); }, []);
+  return (
+    <>
+      <PageHeader title="Grow your own Calendula" />
+      <div class="help-layout">
+        <nav class="help-toc" aria-label="On this page">
+          <span class="help-toc-title">On this page</span>
+          {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`}>{s.toc ?? s.title}</a>)}
+        </nav>
+
+        <article class="card help-article">
+          <section class="help-section setup-intro">
+            <p>
+              {standalone ? 'This Calendula belongs to one person. ' : ''}
+              You can grow your own: it lives on your own Cloudflare account and talks only to your Google accounts, so
+              your calendars stay between you, Cloudflare and Google. It does two things, and you can have either or both:
+              events from other calendars sent to you as invitations, and travel blocks that tell you when to leave.
+            </p>
+          </section>
+
+          <Section id="need">
+            <dl class="help-defs">
+              <dt>Google accounts</dt>
+              <dd>
+                Your <strong>main</strong> account holds your calendar. The <strong>sender</strong> holds the calendars
+                whose events you want as invitations; travel blocks alone don’t need it. It has to be a second account,
+                because Google doesn’t send you invitations from yourself: an old account you’re moving away from, or a
+                fresh free Gmail made for this.
+                <ul class="setup-sub">
+                  <li>A work or own-domain account (Google Workspace) works as either one, if its admin lets it sign in to apps Google hasn’t verified.</li>
+                  <li>A “robot” account (a Google Cloud service account) can’t be the sender: Google doesn’t let those send invitations outside a paid Workspace.</li>
+                </ul>
+              </dd>
+              <dt>Cloudflare</dt>
+              <dd>An account on the free plan. Calendula runs there.</dd>
+              <dt>Google Cloud</dt>
+              <dd>A project. For travel blocks also billing, which means a payment card: Google Maps needs it for travel times.</dd>
+              <dt>A computer</dt>
+              <dd>With Node.js 20 or newer, and <RepoLink href={REPO_URL}>the code</RepoLink>.</dd>
+              <dt>Your own domain <span class="meta">(optional)</span></dt>
+              <dd>
+                For an address like <span class="help-example">calendula.example.com</span>, if the domain is on the same
+                Cloudflare account. Without one, Calendula lives at a <span class="help-example">workers.dev</span> address.
+              </dd>
+              <dt>Time</dt>
+              <dd>About 15 minutes of yours, with Claude doing the rest.</dd>
+            </dl>
+          </Section>
+
+          <Section id="one">
+            <dl class="help-defs">
+              <dt>Travel blocks only</dt>
+              <dd>Your main Google account is enough: skip the sender (step 8) and adding it to your contacts (step 9).</dd>
+              <dt>Invitations only</dt>
+              <dd>
+                No Maps key and no payment card: turn on only the Google Calendar API, skip steps 5 and 10, and switch
+                travel blocks off in <AppLink to="/travel">Travel</AppLink>.
+              </dd>
+            </dl>
+          </Section>
+
+          <Section id="cost">
+            <p>Nothing, for one person’s calendar.</p>
+            <ul>
+              <li>Cloudflare’s free plan and Google’s Calendar API cost nothing.</li>
+              <li>
+                Google Maps gives each of its services a free allowance per month and charges beyond it. Calendula
+                remembers travel times, so one calendar makes few lookups. Google’s prices change; check them on
+                Google Maps Platform before you start.
+              </li>
+              <li>A budget alert in Google Cloud Billing tells you if that ever changes.</li>
+            </ul>
+          </Section>
+
+          <Section id="claude">
+            <p>
+              Claude Code on your computer can do most of the work: the terminal part on its own, and the clicking in
+              Google Cloud through Claude in Chrome, if you allow it. Paste this to it:
+            </p>
+            <CopyPrompt />
+            <h3>It asks you first</h3>
+            <ul>
+              <li>Which Google account is main and which is the sender</li>
+              <li>Whether you have the Cloudflare account and the Google Cloud project yet</li>
+              <li>Whether it may work in Google Cloud, Google Calendar and Google Contacts in your Chrome</li>
+              <li>Your home address, and which of the sender’s calendars you want</li>
+            </ul>
+            <h3>Only you can</h3>
+            <ul>
+              <li>Create the accounts and the Google Cloud project</li>
+              <li>Type passwords, passkeys and sign-in codes</li>
+              <li>Accept terms and enter payment details</li>
+              <li>Get past Google’s warning when you sign in (<a href="#unverified">below</a>)</li>
+              <li>Decide which calendars Calendula follows</li>
+            </ul>
+            <p class="meta">
+              Its checklist: <RepoLink href={doc('SETUP-FOR-CLAUDE.md')}>SETUP-FOR-CLAUDE.md</RepoLink>.
+            </p>
+          </Section>
+
+          <Section id="yourself">
+            <ol class="setup-steps">
+              <li>
+                <strong>Pick the address.</strong> Your own subdomain, or <span class="help-example">calendar-helper.&lt;you&gt;.workers.dev</span>
+                {' '}(Cloudflare › Workers &amp; Pages shows your part). Google needs it in step 4.
+              </li>
+              <li>
+                <strong>Google Cloud project.</strong> Create one, link billing, and turn on the Google Calendar API,
+                Geocoding API and Routes API.
+              </li>
+              <li>
+                <strong>Google’s sign-in screen.</strong> Choose <em>External</em>, give it a name and your email, then set
+                it to <strong>In production</strong>. In <em>Testing</em>, Google ends sign-ins after 7 days.
+              </li>
+              <li>
+                <strong>Sign-in credentials.</strong> An OAuth client of type <em>Web application</em>, with the redirect
+                address <Kw>https://&lt;your address&gt;/auth/google/callback</Kw>.
+              </li>
+              <li>
+                <strong>Maps key.</strong> An API key, restricted to the Geocoding API and the Routes API only.
+              </li>
+              <li>
+                <strong>Build and deploy.</strong> Set your address in <Kw>wrangler.toml</Kw>, set the secrets (the
+                keys from steps 4 and 5, new encryption keys, your main account’s email), build, and
+                run <Kw>npx wrangler deploy</Kw>. Keep a private copy of <Kw>MASTER_KEYS</Kw> and <Kw>LOOKUP_KEY</Kw>:
+                without them Calendula can’t read what it stored, or recognise its own events.
+              </li>
+              <li>
+                <strong>Sign in</strong> at your address with the main account, then connect it
+                in <AppLink to="/settings">Settings › Google accounts</AppLink>.
+              </li>
+              <li>
+                <strong>Connect the sender.</strong> First lower the pace
+                in <AppLink to="/settings/advanced">Settings › Advanced</AppLink> to a few an hour: Calendula adds every
+                calendar the sender subscribes to. Then choose Connect for the sender in <AppLink to="/settings">Settings ›
+                Google accounts</AppLink> and pick it in Google’s account chooser. Delete the calendars you don’t want
+                on <AppLink to="/sources">Sources</AppLink>, then raise the pace again.
+              </li>
+              <li>
+                <strong>Three Google Calendar settings</strong> in the main account: turn on “Notify me only if I have
+                responded Yes or Maybe”, turn off “Show declined events”, and add the sender to your Google Contacts, so
+                its invitations land in your calendar.
+              </li>
+              <li>
+                <strong>Home address</strong> in <AppLink to="/travel">Travel › Home and calendars</AppLink>, for travel blocks. It’s
+                stored encrypted.
+              </li>
+              <li>
+                <strong>Old calendars</strong> <span class="meta">(optional)</span>. If the sender is an account you’re
+                leaving, a one-off script copies its calendars to your main account.
+              </li>
+            </ol>
+            <p class="meta">
+              Every step in full, with the commands: <RepoLink href={doc('SETUP.md')}>SETUP.md</RepoLink>.
+            </p>
+          </Section>
+
+          <Section id="unverified">
+            <p>
+              When you first sign in, Google shows <strong>“Google hasn’t verified this app”</strong>. That’s expected.
+              Google verifies apps offered to the public; yours is used by you alone, on your own account, so it never
+              needs to be.
+            </p>
+            <p>
+              Choose <strong>Advanced</strong>, then <strong>Go to … (unsafe)</strong>, and tick every box on the next
+              screen: Calendula needs each one to read and write your calendars.
+            </p>
+          </Section>
+        </article>
+      </div>
+    </>
+  );
+}
+
+export { Setup };

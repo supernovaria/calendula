@@ -1,0 +1,6 @@
+node_modules/
+# Secrets, tokens, progress and reports: personal data, never committed.
+.env
+.state/
+reports/
+migrate.local.json

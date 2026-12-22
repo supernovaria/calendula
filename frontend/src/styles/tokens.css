@@ -1,0 +1,87 @@
+/* Design tokens (docs/UI-DESIGN.md section 3). Accent tokens per theme: themes.generated.css. */
+:root,
+[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-2: #f4f4f6;
+  --line: #e6e6e9;
+  --text: #18181b;
+  --dim: #6b6b73;
+  --faint: #9a9aa2;
+  --shadow: 0 1px 2px rgb(0 0 0 / .04);
+  --overlay: rgb(24 24 27 / .28);
+  --raised-shadow: 0 8px 28px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .06);
+  --hover: rgb(24 24 27 / .045);
+  --warn: #a14b00;
+  --warn-tint: rgb(219 112 0 / .12);
+  --danger: #b8232a;
+  --danger-tint: rgb(192 38 45 / .09);
+}
+[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0d0d0f;
+  --surface: #161618;
+  --surface-2: #1c1c1f;
+  --line: #27272b;
+  --text: #ececef;
+  --dim: #8e8e96;
+  --faint: #66666e;
+  --shadow: none;
+  --overlay: rgb(0 0 0 / .55);
+  --raised-shadow: 0 8px 28px rgb(0 0 0 / .5);
+  --hover: rgb(255 255 255 / .05);
+  --warn: #f0a24a;
+  --warn-tint: rgb(240 162 74 / .14);
+  --danger: #ff7a70;
+  --danger-tint: rgb(255 122 112 / .13);
+}
+
+:root {
+  /* Type */
+  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-base: 13.5px;
+  --fs-title: 19px;
+  --fs-heading: 13.5px;
+  --fs-value: 15px;
+  --fs-control: 12.5px;
+  --fs-meta: 12px;
+  --fs-small: 11.5px;
+  --fs-tiny: 11px;
+  --lh: 1.45;
+
+  /* Shape */
+  --r-card: 12px;
+  --r-control: 8px;
+  --r-chip: 7px;
+  --r-chip-sm: 6px;
+  --hair: 1px;
+
+  /* Layout */
+  --menu-w: 212px;
+  --content-max: 880px;
+  --pad-card-x: 16px;
+  --pad-card-y: 12px;
+  --gap: 16px;
+  --tabbar-h: 58px;
+
+  /* Motion */
+  --t-fast: 120ms;
+  --t-mid: 200ms;
+  --t-slow: 420ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --fs-base: 14px;
+    --fs-heading: 14px;
+    --pad-card-x: 14px;
+    --pad-card-y: 10px;
+    --gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; }
+}
