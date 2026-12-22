@@ -17,7 +17,7 @@ export function WorkCard({ travel, cals }: { travel: TravelState; cals: MainCale
   return (
     <Card title="Work" class="work-card" actions={<HelpQ section="work" />}>
       <AddressRow travel={travel} field="work_address" label="Work address" optional
-        hint="Work events without a place of their own go here. Leave it empty to turn this off." />
+        hint="Work events without a place of their own go here, unless they’re video calls. Leave it empty to turn this off." />
 
       <CalendarPicker travel={travel} cals={cals} saveKey="work_calendars" label="Events in these calendars are work"
         selected={t?.work_calendars ?? []}

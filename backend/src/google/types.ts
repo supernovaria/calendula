@@ -23,6 +23,9 @@ export interface CalendarEvent {
   start: EventDateTime;
   end: EventDateTime;
   htmlLink?: string;
+  /** Google Meet link, when the event has one. */
+  hangoutLink?: string;
+  conferenceData?: { entryPoints?: Array<{ entryPointType?: string; uri?: string }> };
   iCalUID?: string;
   updated?: string;
   eventType?: string;

@@ -67,6 +67,12 @@ export function isWorkEvent(ev: { calendarId?: string; summary?: string | null }
 }
 
 /** Calendars a run reads: the travel calendars and the work calendars, each once. */
+/** A video call attached to the event (Meet or another conference), whatever its location says. */
+export function hasVideoLink(ev: { hangoutLink?: string; conferenceData?: { entryPoints?: Array<{ entryPointType?: string }> } }): boolean {
+  if (ev.hangoutLink) return true;
+  return (ev.conferenceData?.entryPoints ?? []).some((p) => p.entryPointType === 'video');
+}
+
 export function readCalendars(s: { calendars: string[]; work_calendars: string[] }): string[] {
   return [...new Set([...s.calendars, ...s.work_calendars])];
 }

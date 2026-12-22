@@ -22,7 +22,7 @@ import { activePeriods, calCtx, loadSettings, plannerUser, routingPrefs, travelC
 import { endOfDayInTimezone, isoWithOffset, localDateStr, localMinutesSinceMidnight } from './timezone';
 import type { TravelUser } from './types';
 import type { ReasonCode } from '../api/reasons';
-import { isWorkEvent, readCalendars } from './work';
+import { hasVideoLink, isWorkEvent, readCalendars } from './work';
 
 /**
  * The travel engine (PLAN 2.4, step 5). Runs only inside job handlers, so only the
@@ -308,10 +308,11 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
     let l = listedOne;
     if (isWorkEvent(l.ev, s)) {
       // A work event without a place (or with "TBD" and the like) is at work; one with its own
-      // place keeps it. A video link doesn't change that: work events often carry one by default.
+      // place keeps it. One with no place but a video call is an online meeting: no travel.
       const own = !!l.ev.location?.trim() && !isPlaceholderPlace(l.ev.location);
-      work.set(l.key, { atWorkAddress: !own && !!s.work_address });
-      if (!own && s.work_address) l = atWork(l);
+      const atWorkAddress = !own && !!s.work_address && !hasVideoLink(l.ev);
+      work.set(l.key, { atWorkAddress });
+      if (atWorkAddress) l = atWork(l);
     }
     const e = eligibility(l.ev, s.maybe_mode);
     if (!e.ok) {

@@ -133,7 +133,8 @@ npm run type-check
   with one of `work_keywords` (any case; leading spaces and emoji skipped unless the keyword is itself an emoji;
   a keyword ending in a letter or digit must end a word, so `Work` doesn't match "Workshop"). A work event
   without a place gets `work_address`; one with its own place keeps it, unless no map finds that place (a
-  meeting room's name), then it's at the work address too. Work calendars are read and watched like travel
+  meeting room's name), then it's at the work address too. A work event with no place but a video call
+  (`hangoutLink`, or a `video` entry point in `conferenceData`) is an online meeting: no travel. Work calendars are read and watched like travel
   calendars (`calendars` and `work_calendars` together at most 8; over that is 400 on the field being set).
   Online work events stay online. Upcoming events carry `work` and `at_work_address` (booleans).
 - **Staying at one place** (`stay_gap_minutes`, `decideGap`): two consecutive events at the same place (same
@@ -192,7 +193,8 @@ work meetings. If the gap is longer, Calendula sends you home only if it's worth
 **Work.** Give Calendula your work address, and tell it which events are work: the ones in your work calendars,
 or the ones whose title starts with a word you choose, such as "Work" or 💼. A work event without a place gets
 your work address. If you write a different place in the event, that place wins (unless it's something no map
-finds, like a meeting room's name: then it's your work address too). Calendula reads your work calendars as
+finds, like a meeting room's name: then it's your work address too). A work event with no place but a video
+call (a Meet link, say) counts as an online meeting, so it gets no travel. Calendula reads your work calendars as
 well, even if they aren't among your travel calendars.
 
 **Trips.** Some events are a journey themselves, like "🚆 FlixTrain Berlin Südkreuz → Hamburg Hbf". Calendula

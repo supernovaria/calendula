@@ -166,7 +166,8 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
             </ul>
             <p>
               A work event without a place gets your work address. If you write a different place in the event, that place
-              wins, unless no map can find it (a meeting room’s name, say): then it’s your work address too.
+              wins, unless no map can find it (a meeting room’s name, say): then it’s your work address too. A work event
+              with no place but a video call (a Meet link, say) is an online meeting, so it gets no travel.
             </p>
             <p>
               Calendula reads your work calendars as well, even if they aren’t among your travel calendars. Together they

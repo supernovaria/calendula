@@ -224,6 +224,20 @@ describe('work events get the work address', () => {
     expect(core.sql.all(`SELECT * FROM needs_you`)).toEqual([]);
   });
 
+  it('a work event with no place but a video call is an online meeting: no travel', async () => {
+    put('Work: standup', T(22, '10:00'), T(22, '10:30'), undefined, { hangoutLink: 'https://meet.example.invalid/abc' });
+    put('💼 Sync', T(23, '10:00'), T(23, '10:30'), undefined,
+      { conferenceData: { entryPoints: [{ entryPointType: 'phone' }, { entryPointType: 'video', uri: 'https://call.example.invalid/x' }] } });
+    await replan();
+    expect(titles()).toEqual([]);
+  });
+
+  it('a work event with its own place keeps it even with a video call attached', async () => {
+    put('Work: hybrid review', T(22, '10:00'), T(22, '11:00'), CAFE, { hangoutLink: 'https://meet.example.invalid/abc' });
+    await replan();
+    expect(blocks()[0]!.location).toBe(CAFE);
+  });
+
   it('a work event whose place is a placeholder ("TBD") is at work', async () => {
     put('Work: offsite prep', T(22, '10:00'), T(22, '11:00'), 'TBD');
     await replan();
