@@ -47,7 +47,7 @@ function RepoLink({ href, children }: { href: string | null; children: Component
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="external-link" size={12} class="setup-ext" /></a>;
 }
 
-/** A helper's name with its icon in front (Em: "always add the icons when it's mentioned"), in Em's words. */
+/** A helper's name with its icon in front, in the wording the page uses around it. */
 function Feat({ kind, children }: { kind: 'travel' | 'invites'; children: ComponentChildren }) {
   return (
     <span class="feat">
