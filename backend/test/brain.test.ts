@@ -79,6 +79,7 @@ describe('the brain', () => {
     expect(seen).toHaveLength(2);
 
     const activity = await jsonOf(get(core, '/api/v1/activity', cookie()));
+    expect(await jsonOf(get(core, '/api/v1/log', cookie()))).toEqual(activity); // same page, blocker-proof path
     expect(activity.entries.map((e: { kind: string }) => e.kind)).toEqual(['echo_changed', 'echo_changed', 'connection_linked']);
   });
 

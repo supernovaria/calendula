@@ -51,9 +51,9 @@ describe('mock API', () => {
   });
   it('pages the activity feed with a cursor', async () => {
     const api = createMockServer('default');
-    const first = (await api('GET', '/activity', undefined)).body as { entries: Array<{ id: number }>; next_cursor: number | null };
+    const first = (await api('GET', '/log', undefined)).body as { entries: Array<{ id: number }>; next_cursor: number | null };
     expect(first.entries).toHaveLength(50);
-    const second = (await api('GET', `/activity?cursor=${first.next_cursor}`, undefined)).body as { entries: Array<{ id: number }>; next_cursor: number | null };
+    const second = (await api('GET', `/log?cursor=${first.next_cursor}`, undefined)).body as { entries: Array<{ id: number }>; next_cursor: number | null };
     expect(second.entries[0]!.id).toBeLessThan(first.entries.at(-1)!.id);
     expect(second.next_cursor).toBeNull();
   });

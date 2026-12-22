@@ -223,7 +223,7 @@ export const api = {
   status: () => get<T.Status>('/status'),
   /** Asks the backend to check the calendars now: 202 with the check's `pending`; poll /status until it clears. */
   checkNow: () => post<{ pending: T.Pending | null }>('/check'),
-  activity: (cursor: number | null = null) => get<T.ActivityPage>(cursor === null ? '/activity' : `/activity?cursor=${cursor}`),
+  activity: (cursor: number | null = null) => get<T.ActivityPage>(cursor === null ? '/log' : `/log?cursor=${cursor}`),
   needsYou: (itemId: string, action: T.NeedsYouAction) => post<{ ok: true } | { url: string }>(`/needs-you/${id(itemId)}/${action}`),
 
   sources: () => get<{ sources: T.Source[] }>('/sources'),

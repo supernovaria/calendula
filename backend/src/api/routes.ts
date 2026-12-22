@@ -89,7 +89,8 @@ export function buildRouter(features: Feature[]): Router<ApiContext> {
   // "Check now": queues an immediate change check of everything watched; poll /status until `pending` is null.
   r.on('POST', '/api/v1/check', async (_req, _p, { s }) => json({ pending: await s.core.checkNow() }, 202));
 
-  r.on('GET', '/api/v1/activity', (req, _p, { s }) => {
+  // Also at /api/v1/log: content blockers (Edge on Android) silently drop requests to ".../activity".
+  for (const path of ['/api/v1/log', '/api/v1/activity']) r.on('GET', path, (req, _p, { s }) => {
     const raw = new URL(req.url).searchParams.get('cursor');
     const cursor = raw === null ? null : Number(raw);
     if (cursor !== null && !Number.isInteger(cursor)) return apiError('invalid', 400, { field: 'cursor' });

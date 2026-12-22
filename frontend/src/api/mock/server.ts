@@ -56,7 +56,8 @@ export function createMockServer(scenario: string) {
     settle(check, PENDING_MS, () => { for (const c of s.connections) if (c.connected) c.last_checked_at = now(); });
     return ok({ pending: check.pending }, 202);
   });
-  on('GET', '/activity', (_p, _b, q) => {
+  // The app calls /log (blockers drop URLs ending in /activity); the backend answers both.
+  on('GET', '/log', (_p, _b, q) => {
     const raw = q.get('cursor');
     const cursor = raw === null ? null : Number(raw);
     if (cursor !== null && !Number.isInteger(cursor)) return err(400, 'invalid', { field: 'cursor' });

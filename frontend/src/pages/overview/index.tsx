@@ -1,7 +1,7 @@
 /**
  * Overview (UI-DESIGN 6; reference: docs/design/reference/RFDesktop.dc.html, RFPhone.dc.html).
  * Header with "Checked 14:05" + Check now, status tiles, Needs you, Log.
- * Data: GET /status (every 60 s while visible), GET /activity (paged), GET /sources (names).
+ * Data: GET /status (every 60 s while visible), GET /log (paged; same as /activity), GET /sources (names).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PageDef } from '../../app/router';
