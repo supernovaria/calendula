@@ -19,3 +19,7 @@ Follow [`docs/SETUP.md`](docs/SETUP.md). If an AI agent such as Claude helps you
   reference.
 - `frontend/`: the web app (Preact), served by the worker.
 - `scripts/migrate/`: a one-off script that copies calendars from an old Google account to a new one.
+
+## Licence
+
+MIT: see [`LICENSE`](LICENSE).
