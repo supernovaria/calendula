@@ -130,7 +130,7 @@
   --packet-paper: color-mix(in srgb, var(--surface) 86%, #f1d9a6);
   --packet-edge: color-mix(in srgb, var(--line) 60%, #d9c193);
   --packet-w: 280px;
-  min-height: 100%; display: flex; justify-content: center; overflow-y: auto;
+  height: 100%; display: flex; justify-content: center; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(32px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
 }
 [data-mode="dark"] .landing { --packet-paper: color-mix(in srgb, var(--surface) 92%, #f1d9a6); }
