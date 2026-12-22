@@ -16,7 +16,7 @@ import './setup.css';
 export const SETUP_PATH = '/setup';
 
 /** The public code. Null until it's published: the page then says the link is coming. */
-const REPO_URL: string | null = null;
+const REPO_URL: string | null = 'https://github.com/supernovaria/calendula';
 const doc = (name: string) => (REPO_URL ? `${REPO_URL}/blob/master/docs/${name}` : null);
 
 type SectionId = 'need' | 'one' | 'cost' | 'claude' | 'yourself' | 'unverified';
