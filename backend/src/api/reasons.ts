@@ -27,6 +27,7 @@ export const REASON_CODES = [
   'travel_off',
   // Travel blocks: why one leg of an event got none (GET /travel/upcoming)
   'chained',             // no way home: you go straight on to the next event
+  'stay',                // the next event is at the same place soon after (stay_gap_minutes): you stay there
   'trip',                // the event is a journey: no way home after it
   'one_way',             // "one-way" in the notes, or chosen in the app
   'return_off',          // return_home_window_minutes is 0

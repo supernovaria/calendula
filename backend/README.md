@@ -27,7 +27,7 @@ npm run type-check
 - `src/invitations/`: the invitation sender (PLAN 2.3), see below.
 - `src/travel/`: travel blocks (step 5). `feature.ts` plugs into the brain (watches, jobs, `/travel` and
   `/periods` routes), `run.ts` is the engine (replan, day-of re-checks, cleanup, accepted-event changes),
-  `eligibility.ts` the "only events you're going to" filter, `maps.ts` Geocoding + Routes API with sealed caches,
+  `eligibility.ts` the "only events you're going to" filter, `work.ts` which events are work, `maps.ts` Geocoding + Routes API with sealed caches,
   `summary.ts` `travelSummaryFor()` and the travel line for the invitations feature. The ported planner and leg rules are unchanged.
 - `src/push/notify.ts`: the `notifications` feature: kinds, leave-time threshold, quiet hours, push outbox, health pushes.
 
@@ -126,9 +126,27 @@ npm run type-check
   (else the return block's; `transit|drive|bicycle|walk`, `drive` for a fallback), null when there's no block;
   `modes` per leg. Times ISO 8601 with the installation's offset. `reasons` is null where a block was made;
   otherwise a reason code: `same_place`, `too_short`, `geocode_failed`, `no_route`, `google_error`, … for the
-  leg; `round_trip` for the outbound only; `chained`, `trip`, `one_way`, `return_off` for the return only; `paused`, `skipped_by_you`,
+  leg; `round_trip` for the outbound only; `chained`, `stay`, `trip`, `one_way`, `return_off` for the return only; `paused`, `skipped_by_you`,
   `no_travel_keyword` for both. Kept in `travel_upcoming` (sealed per event, purged when the event has passed or
   a full replan no longer sees it), the same exception as the invitations cache (PLAN 3.1).
+- **Work** (`src/travel/work.ts`): an event is work when it's in one of `work_calendars` or its title starts
+  with one of `work_keywords` (any case; leading spaces and emoji skipped unless the keyword is itself an emoji;
+  a keyword ending in a letter or digit must end a word, so `Work` doesn't match "Workshop"). A work event
+  without a place gets `work_address`; one with its own place keeps it, unless no map finds that place (a
+  meeting room's name), then it's at the work address too. Work calendars are read and watched like travel
+  calendars (`calendars` and `work_calendars` together at most 8; over that is 400 on the field being set).
+  Online work events stay online. Upcoming events carry `work` and `at_work_address` (booleans).
+- **Staying at one place** (`stay_gap_minutes`, `decideGap`): two consecutive events at the same place (same
+  normalized address or within `same_place_radius_m`) on the same local day, at most `stay_gap_minutes` apart,
+  chain: no return before the gap, no outbound after it (return reason `stay`, outbound `same_place`). A
+  longer or overnight gap at one place goes through the usual rule (`min_home_minutes`, `home_worth_ratio`,
+  direct time 0). Before DECISION_VERSION 7 the same place chained whatever the gap, even days apart.
+- `GET/PATCH /api/v1/travel` work fields: `work_address` (string up to 300 characters or null; `""` clears it;
+  double-sealed like home), `work_calendars` (calendar IDs from `/connections/main/calendars`, default `[]`),
+  `work_keywords` (strings, at most 20 of 1–40 characters, stored trimmed without duplicates in any case,
+  default `[]`), `stay_gap_minutes` (integer 0–480, default 120). Lists are sealed. Each change bumps `rev`
+  and queues a replan; an invalid value is 400 with that `field`. Migration `travel/0006` adds them and
+  bumps `rev`.
 - `PUT /api/v1/travel/upcoming/:key/override` `{mode: "auto"|"one_way"|"skip"}` → `{key, override, pending}`;
   404 for a key not in the list, 400 `field: "mode"`. Wins over keywords and detection; `auto` deletes the
   override. Queues a replan and bumps `rev`; poll `/travel/upcoming` until `pending` is null. Overrides are
@@ -166,6 +184,16 @@ bike paths may be missing, so the block says so.
 **Going home or staying out.** After an event you get a "Return home" block, unless your next event is close
 in time. Then you go straight on, and the next block starts where you are. Calendula only sends you home in
 between when you'd have a real stay at home, not just ten minutes before leaving again.
+
+**Staying at one place.** When two events on the same day are at the same place, with a short gap between them
+(2 hours at most, unless you change it), you stay there: no block home and back, like a lunch break between two
+work meetings. If the gap is longer, Calendula sends you home only if it's worth it, as above.
+
+**Work.** Give Calendula your work address, and tell it which events are work: the ones in your work calendars,
+or the ones whose title starts with a word you choose, such as "Work" or 💼. A work event without a place gets
+your work address. If you write a different place in the event, that place wins (unless it's something no map
+finds, like a meeting room's name: then it's your work address too). Calendula reads your work calendars as
+well, even if they aren't among your travel calendars.
 
 **Trips.** Some events are a journey themselves, like "🚆 FlixTrain Berlin Südkreuz → Hamburg Hbf". Calendula
 spots them on its own, with nothing to type:

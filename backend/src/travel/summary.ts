@@ -11,6 +11,7 @@ import { FALLBACK_INFLATION } from './needs-travel';
 import { listWindow, mapsFor, type Listed, type TravelCtx } from './run';
 import { activePeriods, loadSettings } from './settings';
 import { localDateStr, localMinutesSinceMidnight } from './timezone';
+import { readCalendars } from './work';
 
 /**
  * Travel info for an invitation (PLAN 6.1): "32 min by transit from home · clashes with
@@ -54,7 +55,7 @@ export async function travelSummaryFor(ctx: TravelCtx, event: CalendarEvent, aro
   const s = await loadSettings(ctx.sql, ctx.keys);
 
   if (!around) {
-    around = ctx.connections.isUsable('main') ? await listWindow(ctx, await travelCalendars(ctx, s.calendars), startMs, endMs) : [];
+    around = ctx.connections.isUsable('main') ? await listWindow(ctx, await travelCalendars(ctx, readCalendars(s)), startMs, endMs) : [];
   }
   for (const { ev } of around) {
     if (ev.status === 'cancelled' || isOwnedBy(ev) || ev.transparency === 'transparent') continue;
@@ -103,7 +104,7 @@ async function travelInfoAvailable(ctx: FeatureContext): Promise<boolean> {
 /** The travel calendars a change in which can change the lines (clashes). Empty when travel info is off. */
 export async function travelInfoCalendars(ctx: FeatureContext): Promise<string[]> {
   if (!(await travelInfoAvailable(ctx))) return [];
-  return travelCalendars(ctx, (await loadSettings(ctx.sql, ctx.keys)).calendars);
+  return travelCalendars(ctx, readCalendars(await loadSettings(ctx.sql, ctx.keys)));
 }
 
 /**
@@ -113,7 +114,7 @@ export async function travelInfoCalendars(ctx: FeatureContext): Promise<string[]
 export async function goingWindow(ctx: TravelCtx, fromMs: number, toMs: number): Promise<Listed[] | null> {
   if (!(await travelInfoAvailable(ctx))) return null;
   const s = await loadSettings(ctx.sql, ctx.keys);
-  return listWindow(ctx, await travelCalendars(ctx, s.calendars), fromMs, toMs);
+  return listWindow(ctx, await travelCalendars(ctx, readCalendars(s)), fromMs, toMs);
 }
 
 const MAX_CLASH_TITLES = 2;

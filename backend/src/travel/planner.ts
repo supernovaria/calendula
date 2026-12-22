@@ -1,6 +1,7 @@
 import type { CalendarEvent } from './types';
 import type { TravelUser as User, TravelPeriod } from './types';
 import { localDateStr, localMinutesSinceMidnight } from './timezone';
+import { DEFAULT_STAY_GAP_MINUTES } from './work';
 import {
   resolveEffectiveAddress,
   getPhysicalEvents,
@@ -41,7 +42,7 @@ import {
 
 export type PlannerUser = Pick<User,
   'home_address' | 'return_home_window' | 'buffer_time'
-  | 'min_home_dwell_minutes' | 'home_worth_ratio' | 'trip_arrival_hours'
+  | 'min_home_dwell_minutes' | 'home_worth_ratio' | 'trip_arrival_hours' | 'stay_gap_minutes'
 >;
 
 export const DEFAULT_RETURN_HOME_WINDOW_SECONDS = 2700; // 45 min
@@ -60,6 +61,8 @@ export interface GapDescriptor {
   homeAtBStart: string;  // effective home address when B starts
   aEndMs: number;
   bStartMs: number;
+  /** A ends and B starts on the same local day (staying at one place spans a gap within a day only). */
+  sameDay?: boolean;
   /** A is a trip or one-way: no way home after it, and B starts from here when it can be found. */
   aArrival?: string | null;
 }
@@ -73,7 +76,7 @@ export interface PlannerKind {
 }
 
 export type GapReason =
-  | 'same-place'            // A and B are at (effectively) the same address
+  | 'same-place'            // A and B are at (effectively) the same address, the same day, at most stay_gap_minutes apart
   | 'overlap'               // B starts at or before A ends
   | 'no-time-at-home'       // the stay at home would be shorter than the absolute minimum
   | 'not-worth-detour'      // long enough in absolute terms, but not for the detour it costs
@@ -104,6 +107,10 @@ export interface GapInput {
   /** Minutes at home demanded per minute of extra travel caused by going home. */
   homeWorthRatio: number;
   samePlace: boolean;
+  /** A ends and B starts on the same local day. Default true. */
+  sameDay?: boolean;
+  /** stay_gap_minutes in ms: a same-place gap at most this long (same day) means you stay. */
+  stayGapMs?: number;
   overlap: boolean;
   /** return_home_window in ms — the legacy fixed window, used only as a fallback. */
   fallbackWindowMs: number;
@@ -128,9 +135,13 @@ export interface GapInput {
  *
  * Order matters: same place and overlap are decided without any travel time at
  * all, which is also what keeps the common cases cheap.
+ *
+ * Same place means staying there only for a gap within a day of at most stay_gap_minutes
+ * (a lunch break between two work events). A longer gap at the same place, or one over
+ * night, goes through the usual rules: home when the stay there is worth the trip.
  */
 export function decideGap(input: GapInput): { chain: boolean; reason: GapReason } {
-  if (input.samePlace) return { chain: true, reason: 'same-place' };
+  if (staysAtPlace(input)) return { chain: true, reason: 'same-place' };
   if (input.overlap) return { chain: true, reason: 'overlap' };
 
   if (input.viaHomeMs === null) {
@@ -149,6 +160,11 @@ export function decideGap(input: GapInput): { chain: boolean; reason: GapReason 
   if (timeAtHomeMs < input.minHomeDwellMs) return { chain: true, reason: 'no-time-at-home' };
   if (timeAtHomeMs < input.homeWorthRatio * detourMs) return { chain: true, reason: 'not-worth-detour' };
   return { chain: false, reason: 'enough-time-at-home' };
+}
+
+function staysAtPlace(input: Pick<GapInput, 'samePlace' | 'sameDay' | 'stayGapMs' | 'gapMs'>): boolean {
+  const stayMs = input.stayGapMs ?? DEFAULT_STAY_GAP_MINUTES * 60_000;
+  return input.samePlace && (input.sameDay ?? true) && input.gapMs <= stayMs;
 }
 
 /** Async lookups the orchestrator needs; injected so tests can use fakes. */
@@ -174,6 +190,11 @@ export interface GapPlan {
 
 function returnHomeWindowMs(user: PlannerUser): number {
   return (user.return_home_window ?? DEFAULT_RETURN_HOME_WINDOW_SECONDS) * 1000;
+}
+
+function stayGapMs(user: PlannerUser): number {
+  const m = user.stay_gap_minutes;
+  return (typeof m === 'number' && Number.isFinite(m) && m >= 0 ? m : DEFAULT_STAY_GAP_MINUTES) * 60_000;
 }
 
 function minHomeDwellMs(user: PlannerUser): number {
@@ -256,6 +277,7 @@ export function buildGapPlan(
       homeAtBStart: contexts.get(b.id)!.originAddress,
       aEndMs: eventEndMs(a),
       bStartMs: new Date(b.start.dateTime!).getTime(),
+      sameDay: localDateStr(new Date(eventEndMs(a)), timezone) === localDateStr(new Date(b.start.dateTime!), timezone),
       ...(kinds?.get(a.id)?.noReturn ? { aArrival: kinds.get(a.id)!.arrival } : {}),
     });
   }
@@ -308,9 +330,11 @@ export async function resolveGap(
     samePlace = false;
   }
 
+  const sameDay = gap.sameDay ?? true;
+  const stays = staysAtPlace({ samePlace, sameDay, stayGapMs: stayGapMs(user), gapMs });
   let viaHomeMs: number | null = null;
   let directMs: number | null = null;
-  if (!samePlace && !overlap) {
+  if (!stays && !overlap) {
     const bufferMs = (user.buffer_time ?? 0) * 1000;
     const out = await safeTravel(deps, gap.aLocation, gap.homeAtAEnd, new Date(gap.aEndMs), 'departure');
     const back = out === null
@@ -321,7 +345,8 @@ export async function resolveGap(
       // Only worth asking for once via-home is known — and it is not an extra
       // paid call: A → B arriving at B.start is exactly the lookup decideLeg()
       // makes when B ends up chained, so one of the two fills the other's cache.
-      const direct = await safeTravel(deps, gap.aLocation, gap.bLocation, new Date(gap.bStartMs), 'arrival');
+      // At the same place, staying costs no travel at all.
+      const direct = samePlace ? 0 : await safeTravel(deps, gap.aLocation, gap.bLocation, new Date(gap.bStartMs), 'arrival');
       if (direct !== null) directMs = direct * 1000;
     }
   }
@@ -333,6 +358,8 @@ export async function resolveGap(
     minHomeDwellMs: minHomeDwellMs(user),
     homeWorthRatio: homeWorthRatio(user),
     samePlace,
+    sameDay,
+    stayGapMs: stayGapMs(user),
     overlap,
     fallbackWindowMs: returnHomeWindowMs(user),
   });
@@ -390,6 +417,7 @@ export function applyGapVerdicts(plan: GapPlan, verdicts: GapVerdict[]): Map<str
     // "not before A ends" constraint — the user leaves A early instead.
     b.minDepartureMs = verdict.overlap ? null : gap.aEndMs;
     b.leavesPreviousEarly = verdict.overlap;
+    if (verdict.reason === 'same-place') a.staysForNext = true;
   }
 
   return plan.contexts;

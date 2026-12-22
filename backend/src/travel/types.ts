@@ -36,4 +36,5 @@ export interface TravelUser {
   min_home_dwell_minutes: number;
   home_worth_ratio: number;       // 0 = ignore the detour
   trip_arrival_hours?: number;    // after a trip, its arrival place is the next origin within this many hours; 0 = never
+  stay_gap_minutes?: number;      // same place, same day, gap at most this: you stay there; 0 = the usual rules only
 }

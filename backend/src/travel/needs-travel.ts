@@ -25,8 +25,13 @@ import { getTravelTime, type TravelTimeResult, type TravelFreshness } from './ge
  *  6: travel modes (settings `travel_mode`, `walk_slack_minutes`): times by transit, car, bike,
  *     on foot or the fastest of the four, and every block title starts with the mode's emoji
  *     (🚋 🚕 🚲 🚶). Migration travel/0005 bumps `rev`, so the rewritten blocks send no push.
+ *  7: work (work_address, work_calendars, work_keywords): a work event without a place is at the
+ *     work address. Same place only means staying there for a gap within a day of at most
+ *     stay_gap_minutes (default 120); longer or overnight gaps follow the usual going-home rules
+ *     (before, two events at one place chained whatever the gap, even days apart). Migration
+ *     travel/0006 bumps `rev`.
  */
-export const DECISION_VERSION = 6;
+export const DECISION_VERSION = 7;
 
 /** Driving estimates are inflated by this factor when the chosen mode finds no route. */
 export const FALLBACK_INFLATION = 1.33;

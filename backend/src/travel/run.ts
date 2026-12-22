@@ -22,6 +22,7 @@ import { activePeriods, calCtx, loadSettings, plannerUser, routingPrefs, travelC
 import { endOfDayInTimezone, isoWithOffset, localDateStr, localMinutesSinceMidnight } from './timezone';
 import type { TravelUser } from './types';
 import type { ReasonCode } from '../api/reasons';
+import { isWorkEvent, readCalendars } from './work';
 
 /**
  * The travel engine (PLAN 2.4, step 5). Runs only inside job handlers, so only the
@@ -275,7 +276,7 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   // The invitations' "Maybe" calendar is never read: its events arrive as invitations in the
   // main calendar, where the Yes/Maybe/unanswered rules apply (no double blocks).
   const skip = new Set(await invitationsOwnMainCalendars(ctx));
-  const listed = await listWindow(ctx, s.calendars.filter((c) => !skip.has(c)), opts.fromMs, opts.toMs);
+  const listed = await listWindow(ctx, readCalendars(s).filter((c) => !skip.has(c)), opts.fromMs, opts.toMs);
   const user = plannerUser(s);
   const tz = s.timezone;
   const { trips, pauses } = await activePeriods(ctx.sql, ctx.keys);
@@ -286,11 +287,15 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   const overrides = new Map(ctx.sql.all<{ event_key: string; mode: OverrideMode }>(
     'SELECT event_key, mode FROM travel_overrides').map((r) => [r.event_key, r.mode]));
   const seen = new Set<string>();
+  /** Work events, and whether they're at the work address (no place of their own, or one no map finds). */
+  const work = new Map<string, { atWorkAddress: boolean }>();
   const upcoming = async (l: Listed, view: Omit<UpcomingView, 'title'>) => {
     if (opts.targets && !opts.targets.has(l.key)) return;
     seen.add(l.key);
-    await saveUpcoming(ctx, l, { title: l.ev.summary ?? '(no title)', ...view });
+    const w = work.get(l.key);
+    await saveUpcoming(ctx, l, { title: l.ev.summary ?? '(no title)', ...view, work: !!w, at_work_address: w?.atWorkAddress ?? false });
   };
+  const atWork = (l: Listed): Listed => ({ ev: { ...l.ev, location: s.work_address! }, key: l.key });
   const without = (kind: EventKind, maybe: boolean, reason: ReasonCode): Omit<UpcomingView, 'title'> => ({
     category: kind.trip?.category ?? null, arrival: kind.trip?.arrival ?? null, decided_by: kind.source, maybe,
     blocks: { outbound: null, buffer: null, return: null }, reasons: { outbound: reason, return: reason },
@@ -298,7 +303,15 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   });
 
   const eligible: Array<{ l: Listed; maybe: boolean; kind: EventKind }> = [];
-  for (const l of listed) {
+  const workGuard = new Guard();
+  for (const listedOne of listed) {
+    let l = listedOne;
+    if (isWorkEvent(l.ev, s)) {
+      // A work event without a place is at work; one with its own place keeps it.
+      const own = !!l.ev.location?.trim();
+      work.set(l.key, { atWorkAddress: !own && !!s.work_address });
+      if (!own && s.work_address) l = atWork(l);
+    }
     const e = eligibility(l.ev, s.maybe_mode);
     if (!e.ok) {
       if (e.reason === 'online' && Date.parse(l.ev.start.dateTime ?? '') > now) bump(result.counts, 'skipped_online');
@@ -321,6 +334,21 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
         await upcoming(l, without(kind, e.maybe, kind.source === 'override' ? 'skipped_by_you' : 'no_travel_keyword'));
       }
       continue;
+    }
+    if (work.has(l.key) && !work.get(l.key)!.atWorkAddress && s.work_address) {
+      // Its own place, but one no map finds (a meeting room's name): at work after all.
+      // Geocodes are cached, so this costs little after the first run.
+      let found = true;
+      try {
+        found = (await geo.geocode(l.ev.location!)) !== null;
+      } catch (err) {
+        if (err instanceof BudgetExhausted || err instanceof AppError) workGuard.err ??= err;
+      }
+      workGuard.check();
+      if (!found) {
+        work.set(l.key, { atWorkAddress: true });
+        l = atWork(l);
+      }
     }
     eligible.push({ l, maybe: e.maybe, kind });
   }
@@ -499,7 +527,8 @@ async function processOne(ctx: TravelCtx, s: TravelSettings, geo: GeoService, i:
       reasons.return = ret.reason === 'too-short' ? 'too_short' : 'same_place';
     }
   } else {
-    reasons.return = kind.trip ? 'trip' : kind.noReturn ? 'one_way' : user.return_home_window <= 0 ? 'return_off' : 'chained';
+    reasons.return = kind.trip ? 'trip' : kind.noReturn ? 'one_way' : user.return_home_window <= 0 ? 'return_off'
+      : context.staysForNext ? 'stay' : 'chained';
   }
 
   const slot: 'main' | 'maybe' = maybe && s.maybe_calendar === 'separate' ? 'maybe' : 'main';

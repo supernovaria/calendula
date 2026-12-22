@@ -7,6 +7,7 @@ import {
   DEFAULT_TRAVEL_MODE, DEFAULT_WALK_SLACK_MINUTES, MAX_WALK_SLACK_MINUTES, TRAVEL_MODES, type RoutingPrefs, type TravelMode,
 } from './geo';
 import type { TripCategory } from './trip';
+import { DEFAULT_STAY_GAP_MINUTES, MAX_STAY_GAP_MINUTES } from './work';
 import type { PausePeriod, TravelPeriod, TravelUser } from './types';
 
 /** Travel settings as the engine and the API see them (addresses opened). */
@@ -39,6 +40,14 @@ export interface TravelSettings {
   travel_mode: TravelMode;
   /** With 'fastest': walking still wins when it's at most this many minutes slower. */
   walk_slack_minutes: number;
+  /** Where work events without a place are; null = not set. */
+  work_address: string | null;
+  /** Calendars whose events are work (also read for travel blocks). */
+  work_calendars: string[];
+  /** An event whose title starts with one of these is work. */
+  work_keywords: string[];
+  /** Two events at the same place on the same day, at most this many minutes apart: you stay there. */
+  stay_gap_minutes: number;
   rev: number;
   last_run_at: number | null;
 }
@@ -71,12 +80,19 @@ export interface SettingsRow {
   trip_pair_days: number;
   travel_mode: string;
   walk_slack_minutes: number;
+  work_sealed: string | null;
+  work_calendars_sealed: string | null;
+  work_keywords_sealed: string | null;
+  stay_gap_minutes: number;
   rev: number;
   last_run_at: number | null;
 }
 
 export const HOME_CTX = 'travel_settings/home';
 export const CALENDARS_CTX = 'travel_settings/calendars';
+export const WORK_CTX = 'travel_settings/work';
+export const WORK_CALENDARS_CTX = 'travel_settings/work_calendars';
+export const WORK_KEYWORDS_CTX = 'travel_settings/work_keywords';
 export const calCtx = (slot: 'main' | 'maybe') => `travel_settings/calendar/${slot}`;
 
 export function settingsRow(sql: Sql): SettingsRow {
@@ -113,6 +129,11 @@ export async function loadSettings(sql: Sql, keys: KeyRing): Promise<TravelSetti
     travel_mode: (TRAVEL_MODES as readonly string[]).includes(r.travel_mode) ? r.travel_mode as TravelMode : DEFAULT_TRAVEL_MODE,
     walk_slack_minutes: Number.isFinite(r.walk_slack_minutes)
       ? Math.min(MAX_WALK_SLACK_MINUTES, Math.max(0, r.walk_slack_minutes)) : DEFAULT_WALK_SLACK_MINUTES,
+    work_address: r.work_sealed ? await open(keys, r.work_sealed, WORK_CTX, 'd') : null,
+    work_calendars: r.work_calendars_sealed ? await openJson<string[]>(keys, r.work_calendars_sealed, WORK_CALENDARS_CTX) : [],
+    work_keywords: r.work_keywords_sealed ? await openJson<string[]>(keys, r.work_keywords_sealed, WORK_KEYWORDS_CTX) : [],
+    stay_gap_minutes: Number.isFinite(r.stay_gap_minutes)
+      ? Math.min(MAX_STAY_GAP_MINUTES, Math.max(0, r.stay_gap_minutes)) : DEFAULT_STAY_GAP_MINUTES,
     rev: r.rev,
     last_run_at: r.last_run_at,
   };
@@ -120,6 +141,15 @@ export async function loadSettings(sql: Sql, keys: KeyRing): Promise<TravelSetti
 
 export async function sealHome(keys: KeyRing, address: string): Promise<string> {
   return seal(keys, address, HOME_CTX, 'd');
+}
+
+/** The work address, double-sealed like home. */
+export async function sealWork(keys: KeyRing, address: string): Promise<string> {
+  return seal(keys, address, WORK_CTX, 'd');
+}
+
+export async function sealWorkList(keys: KeyRing, which: 'calendars' | 'keywords', list: string[]): Promise<string | null> {
+  return list.length ? sealJson(keys, list, which === 'calendars' ? WORK_CALENDARS_CTX : WORK_KEYWORDS_CTX) : null;
 }
 
 export async function sealCalendars(keys: KeyRing, ids: string[]): Promise<string> {
@@ -137,6 +167,7 @@ export function plannerUser(s: TravelSettings): TravelUser {
     min_home_dwell_minutes: s.min_home_minutes,
     home_worth_ratio: s.home_worth_ratio,
     trip_arrival_hours: s.trip_arrival_hours,
+    stay_gap_minutes: s.stay_gap_minutes,
   };
 }
 

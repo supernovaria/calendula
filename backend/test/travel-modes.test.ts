@@ -226,7 +226,7 @@ describe('fixed modes', () => {
   });
 
   it('a bad Maps key is an error, never a cached "no route" that outlives the fix', async () => {
-    times(OFFICE, { bicycle: 20, drive: 15 });
+    times(OFFICE, { bike: 20, drive: 15 });
     g.maps.badKey = true;
     await patchTravel({ travel_mode: 'bicycle' });
     put('Standup', T(22, '10:00'), T(22, '11:00'), OFFICE);

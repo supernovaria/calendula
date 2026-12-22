@@ -157,4 +157,21 @@ export const TRAVEL_MIGRATIONS: Migration[] = [
       UPDATE travel_settings SET rev = rev + 1;
     `,
   },
+  {
+    id: 'travel/0006',
+    sql: `
+      -- Work: an address for work events without a place (double-sealed, like home), the
+      -- calendars whose events are work (sealed JSON list, also read for travel) and the
+      -- title keywords that mark an event as work (sealed JSON list). Null = none.
+      ALTER TABLE travel_settings ADD COLUMN work_sealed TEXT;
+      ALTER TABLE travel_settings ADD COLUMN work_calendars_sealed TEXT;
+      ALTER TABLE travel_settings ADD COLUMN work_keywords_sealed TEXT;
+      -- Two events at the same place on the same day with a gap up to this long: you stay
+      -- there (a lunch break at work). Longer gaps follow the usual going-home rules.
+      ALTER TABLE travel_settings ADD COLUMN stay_gap_minutes INTEGER NOT NULL DEFAULT 120;
+      -- Same-place gaps are now bounded (DECISION_VERSION 7): blocks move, but that's no
+      -- "leave time changed" push.
+      UPDATE travel_settings SET rev = rev + 1;
+    `,
+  },
 ];

@@ -406,6 +406,7 @@ describe('upgrading a live database', () => {
       'travel/0002': '341c7f83a020ac8c2fa07424e54b0c726dcf0d4b6eec28b2a71dcd6d40d1e5c3',
       'travel/0003': '2d8bcd93626f21113830d651050553d3a1554fee7c7d390a6a32be4d5d1d18cc',
       'travel/0004': '1fc3cfe821e1f82fe4558d4f5461c38d5f3b856e35d1342f9853fb80525f19fa',
+      'travel/0005': '7c0b745853e6167f709192a8559eef1ccfbf8c857d287645d5253c1410380bba',
     };
     for (const m of TRAVEL_MIGRATIONS) {
       if (deployed[m.id]) expect(createHash('sha256').update(m.sql).digest('hex'), m.id).toBe(deployed[m.id]);

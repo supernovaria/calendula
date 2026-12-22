@@ -103,10 +103,22 @@ describe('decideGap', () => {
   });
 
   it('same place and overlap short-circuit before any travel time is needed', () => {
-    expect(decideGap({ ...base, gapMs: min(600), viaHomeMs: null, directMs: null, samePlace: true }))
+    expect(decideGap({ ...base, gapMs: min(120), viaHomeMs: null, directMs: null, samePlace: true }))
       .toEqual({ chain: true, reason: 'same-place' });
     expect(decideGap({ ...base, gapMs: min(-30), viaHomeMs: null, directMs: null, overlap: true }))
       .toEqual({ chain: true, reason: 'overlap' });
+  });
+
+  it('same place means staying only for a gap within a day of at most stay_gap_minutes', () => {
+    const same = { ...base, samePlace: true, viaHomeMs: min(40), directMs: 0 };
+    expect(decideGap({ ...same, gapMs: min(90), stayGapMs: min(90) })).toEqual({ chain: true, reason: 'same-place' });
+    // Longer: the usual rules. 2 h at home for 40 min of travel is worth it.
+    expect(decideGap({ ...same, gapMs: min(160), stayGapMs: min(90) })).toEqual({ chain: false, reason: 'enough-time-at-home' });
+    // Over night: never "stay", whatever the setting says.
+    expect(decideGap({ ...same, gapMs: min(80), stayGapMs: min(90), sameDay: false })).toEqual({ chain: false, reason: 'enough-time-at-home' });
+    expect(decideGap({ ...same, gapMs: min(80), stayGapMs: min(90) })).toEqual({ chain: true, reason: 'same-place' });
+    // 0: the usual rules only (here too short a stay at home to bother).
+    expect(decideGap({ ...same, gapMs: min(60), stayGapMs: 0 })).toEqual({ chain: true, reason: 'no-time-at-home' });
   });
 
   it('falls back to the fixed window when the via-home time is unknown', () => {
@@ -175,15 +187,36 @@ describe('planEventContexts', () => {
     expect(travelCalls).toEqual([]); // no lookups needed to decide an overlap
   });
 
-  it('chains a same-place pair without looking up any travel time', async () => {
-    const a = ev('standup', t('10:00'), t('11:00'), OFFICE);
-    const b = ev('review', t('16:00'), t('17:00'), 'office, berlin');
-    const { deps, travelCalls } = fakeDeps({ same: [[OFFICE, 'office, berlin']] });
+  it('stays at one place for a lunch break without looking up any travel time', async () => {
+    const a = ev('standup', t('09:00'), t('12:00'), OFFICE);
+    const b = ev('review', t('13:30'), t('17:00'), 'office, berlin');
+    const { deps, travelCalls } = fakeDeps({ same: [[OFFICE, 'office, berlin']], defaultMinutes: 5 });
     const contexts = await plan([a, b], deps);
 
     expect(contexts.get('standup')!.needsReturnHome).toBe(false);
+    expect(contexts.get('standup')!.staysForNext).toBe(true);
     expect(contexts.get('review')!.originAddress).toBe(OFFICE);
     expect(travelCalls).toEqual([]);
+  });
+
+  it('a same-place gap longer than stay_gap_minutes goes home when that is worth it', async () => {
+    const a = ev('standup', t('09:00'), t('11:00'), OFFICE);
+    const b = ev('review', t('16:00'), t('17:00'), OFFICE);
+    const { deps, travelCalls } = fakeDeps({ defaultMinutes: 20 });
+    const contexts = await plan([a, b], deps, { ...user, stay_gap_minutes: 120 });
+
+    expect(contexts.get('standup')!.needsReturnHome).toBe(true);
+    expect(contexts.get('review')!.originAddress).toBe(HOME);
+    // Home and back are looked up; the direct way is no way at all.
+    expect(travelCalls).toEqual([`${OFFICE}→${HOME}`, `${HOME}→${OFFICE}`]);
+  });
+
+  it('the same place on two days is two trips, not one long stay', async () => {
+    const mon = ev('mon', t('09:00'), t('17:00'), OFFICE);
+    const tue = ev('tue', '2026-09-22T09:00:00+02:00', '2026-09-22T17:00:00+02:00', OFFICE);
+    const contexts = await plan([mon, tue], fakeDeps().deps, { ...user, stay_gap_minutes: 480 });
+    expect(contexts.get('mon')!.needsReturnHome).toBe(true);
+    expect(contexts.get('tue')!.originAddress).toBe(HOME);
   });
 
   it('decides each gap of a three-event day on its own', async () => {

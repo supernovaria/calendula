@@ -13,8 +13,9 @@ import { upcomingList } from './upcoming';
 import { TRAVEL_MIGRATIONS } from './schema';
 import { CALENDARS_JOB, calendarsView, forgetCalendars, refreshCalendars } from './calendars';
 import {
-  loadSettings, periodCtx, periodView, sealCalendars, sealHome, type PeriodRow, type TravelSettings,
+  loadSettings, periodCtx, periodView, sealCalendars, sealHome, sealWork, sealWorkList, type PeriodRow, type TravelSettings,
 } from './settings';
+import { cleanKeywords, MAX_STAY_GAP_MINUTES, readCalendars } from './work';
 
 /**
  * Travel blocks (PLAN 2.4, build step 5), plugged into the brain.
@@ -80,6 +81,11 @@ function travelView(s: ApiServices, t: TravelSettings) {
     walk_slack_minutes: t.walk_slack_minutes,
     mode_emoji: MODE_EMOJI,
     calendars: t.calendars,
+    // Work
+    work_address: t.work_address,
+    work_calendars: t.work_calendars,
+    work_keywords: t.work_keywords,
+    stay_gap_minutes: t.stay_gap_minutes,
     problems,
     last_run_at: t.last_run_at,
     upcoming_blocks: s.sql.one<{ n: number }>(
@@ -96,7 +102,7 @@ function intIn(v: unknown, min: number, max: number): boolean {
 }
 
 /** Validates a PATCH /travel body into column updates. */
-async function travelPatch(s: ApiServices, b: Body): Promise<{ sets: Array<[string, string | number | null]>; replan: boolean; colour: boolean; tz?: string } | Check> {
+async function travelPatch(s: ApiServices, b: Body, cur: TravelSettings): Promise<{ sets: Array<[string, string | number | null]>; replan: boolean; colour: boolean; tz?: string } | Check> {
   const sets: Array<[string, string | number | null]> = [];
   let replan = false;
   let colour = false;
@@ -111,6 +117,7 @@ async function travelPatch(s: ApiServices, b: Body): Promise<{ sets: Array<[stri
     ['trip_arrival_hours', 'trip_arrival_hours', 0, 168, 1],
     ['trip_pair_days', 'trip_pair_days', 0, 60, 1],
     ['walk_slack_minutes', 'walk_slack_minutes', 0, MAX_WALK_SLACK_MINUTES, 1],
+    ['stay_gap_minutes', 'stay_gap_minutes', 0, MAX_STAY_GAP_MINUTES, 1],
   ];
   for (const [field, column, min, max, mul] of ints) {
     if (b[field] === undefined) continue;
@@ -164,12 +171,40 @@ async function travelPatch(s: ApiServices, b: Body): Promise<{ sets: Array<[stri
     sets.push(['maybe_separate', b.maybe_calendar === 'separate' ? 1 : 0]);
     replan = true;
   }
+  const calendarList = (v: unknown, min: number): v is string[] => Array.isArray(v) && v.length >= min && v.length <= MAX_TRAVEL_CALENDARS
+    && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 256);
+  let calendars = cur.calendars;
+  let workCalendars = cur.work_calendars;
   if (b.calendars !== undefined) {
-    const v = b.calendars;
-    if (!Array.isArray(v) || v.length < 1 || v.length > MAX_TRAVEL_CALENDARS || !v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 256)) {
-      return { field: 'calendars' };
-    }
-    sets.push(['calendars_sealed', await sealCalendars(s.keys, [...new Set(v as string[])])]);
+    if (!calendarList(b.calendars, 1)) return { field: 'calendars' };
+    calendars = [...new Set(b.calendars)];
+    sets.push(['calendars_sealed', await sealCalendars(s.keys, calendars)]);
+    replan = true;
+  }
+  if (b.work_calendars !== undefined) {
+    if (!calendarList(b.work_calendars, 0)) return { field: 'work_calendars' };
+    workCalendars = [...new Set(b.work_calendars)];
+    sets.push(['work_calendars_sealed', await sealWorkList(s.keys, 'calendars', workCalendars)]);
+    replan = true;
+  }
+  // Work calendars are read too: together at most 8, each one costs a request per run.
+  if (readCalendars({ calendars, work_calendars: workCalendars }).length > MAX_TRAVEL_CALENDARS) {
+    return { field: b.work_calendars !== undefined ? 'work_calendars' : 'calendars' };
+  }
+  if (b.work_address !== undefined) {
+    const v = b.work_address;
+    if (v !== null && (typeof v !== 'string' || v.length > MAX_ADDRESS)) return { field: 'work_address' };
+    // An empty field clears it, like null.
+    const address = typeof v === 'string' && v.trim() ? v.trim() : null;
+    sets.push(['work_sealed', address === null ? null : await sealWork(s.keys, address)]);
+    replan = true;
+  }
+  if (b.work_keywords !== undefined) {
+    const v = b.work_keywords;
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) return { field: 'work_keywords' };
+    const words = cleanKeywords(v as string[]);
+    if (!words) return { field: 'work_keywords' };
+    sets.push(['work_keywords_sealed', await sealWorkList(s.keys, 'keywords', words)]);
     replan = true;
   }
   for (const [field, column, statusColumn] of [['colour', 'colour', 'colour_status'], ['maybe_colour', 'maybe_colour', 'maybe_colour_status']] as const) {
@@ -262,7 +297,7 @@ export const travelFeature: Feature = {
   async watches(ctx) {
     const t = await loadSettings(ctx.sql, ctx.keys);
     if (!t.enabled || !t.home_address) return [];
-    return t.calendars.map((calendarId) => ({ role: 'main' as const, calendarId }));
+    return readCalendars(t).map((calendarId) => ({ role: 'main' as const, calendarId }));
   },
 
   onAccountSwitched(ctx, role) {
@@ -299,7 +334,7 @@ export const travelFeature: Feature = {
     r.on('PATCH', '/api/v1/travel', async (req, _p, { s }) => {
       const body = await readBody<Body>(req);
       if (!body || typeof body !== 'object' || Array.isArray(body)) return apiError('invalid', 400, { field: 'body' });
-      const patch = await travelPatch(s, body);
+      const patch = await travelPatch(s, body, await loadSettings(s.sql, s.keys));
       if (patch === null || 'field' in patch) return invalid(patch ?? { field: 'body' });
       s.sql.transaction(() => {
         for (const [column, value] of patch.sets) s.sql.run(`UPDATE travel_settings SET ${column} = ? WHERE id = 1`, value);

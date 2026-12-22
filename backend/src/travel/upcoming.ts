@@ -28,6 +28,10 @@ export interface UpcomingView {
   reasons: { outbound: ReasonCode | null; return: ReasonCode | null };
   /** The mode each block's time is for (a fallback is 'drive'); null where there's no block. Missing in views sealed before travel modes. */
   modes?: { outbound: RouteMode | null; return: RouteMode | null };
+  /** A work event (work calendar or keyword). Missing in views sealed before work. */
+  work?: boolean;
+  /** Its place is the work address: it had none, or one no map finds. */
+  at_work_address?: boolean;
 }
 
 export const upcomingCtx = (key: string) => `travel_upcoming/${key}/view`;
@@ -63,6 +67,8 @@ export async function upcomingList(sql: Sql, keys: KeyRing, tz: string, now: num
       // The mode to show for the event: its outbound block's, else its return block's.
       mode: v.modes?.outbound ?? v.modes?.return ?? null,
       modes: { outbound: v.modes?.outbound ?? null, return: v.modes?.return ?? null },
+      work: v.work ?? false,
+      at_work_address: v.at_work_address ?? false,
     });
   }
   return out;

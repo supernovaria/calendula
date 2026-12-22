@@ -26,6 +26,8 @@ export interface EventProcessContext {
   chainedFrom?: { summary: string; location: string };
   /** The previous event overlaps this trip — the user has to leave it early. */
   leavesPreviousEarly?: boolean;
+  /** No return home because the next event is at the same place soon after: you stay there. */
+  staysForNext?: boolean;
 }
 
 /** "Travel:" all-day calendar events that define a temporary home address. */
