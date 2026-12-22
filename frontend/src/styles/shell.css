@@ -32,8 +32,12 @@
 .menu-item.is-on .menu-key { color: inherit; opacity: .6; }
 .menu-fill { flex: 1; }
 /* Grow your own (demo only): the packet's flower and the label in the accent, resting too. */
-.icon .icon-accent { color: var(--ink); }
 .menu-setup { color: var(--ink); }
+.grow-icon { position: relative; display: inline-flex; flex: none; }
+.grow-icon .icon { color: var(--dim); }
+.menu-setup.is-on .grow-icon .icon { color: var(--ink); }
+/* The mark sits on the packet's front, below its fold line. */
+.grow-icon-mark { position: absolute; left: 50%; top: 61%; transform: translate(-50%, -50%); }
 .version { padding: 6px 10px; font-size: var(--fs-small); color: var(--faint); }
 
 /* ---- Stack of pages ---- */

@@ -8,6 +8,7 @@ import { PAGES, SUBPAGES } from '../pages';
 import { activePage, hrefFor, isStackPath, matchSubPage, navigate, pageIdFor, path, type PageDef } from './router';
 import { Icon } from '../components/icons';
 import { Mark } from '../components/Mark';
+import { GrowIcon } from '../components/GrowIcon';
 import { IconButton, Keys } from '../components/ui';
 import { UndoSnackbar } from '../components/Snackbar';
 import { MOCK_AVAILABLE, mockScenario } from '../api/client';
@@ -205,7 +206,7 @@ function DesktopNav({ selected }: { selected: string }) {
       {demo && (
         <a href={hrefFor(SETUP_PATH)} class={selected === 'setup' ? 'menu-item menu-setup is-on' : 'menu-item menu-setup'}
           aria-current={selected === 'setup' ? 'page' : undefined} onClick={(e) => goPath(e, SETUP_PATH)}>
-          <Icon name="seed-packet" size={17} strong={selected === 'setup'} />
+          <GrowIcon strong={selected === 'setup'} />
           <span class="menu-label">Grow your own</span>
         </a>
       )}

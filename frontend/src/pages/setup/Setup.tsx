@@ -47,6 +47,29 @@ function RepoLink({ href, children }: { href: string | null; children: Component
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="external-link" size={12} class="setup-ext" /></a>;
 }
 
+/** The two helpers by name, always with their icon (Em: "always add the icons when it's mentioned"). */
+function Feat({ kind }: { kind: 'travel' | 'invites' }) {
+  return (
+    <span class="feat">
+      <Icon name={kind === 'travel' ? 'tram' : 'river'} size={14} />
+      {kind === 'travel' ? 'Travel Blocks' : 'Event Invites'}
+    </span>
+  );
+}
+
+/** A short aside that opens in place: a question or a term, and its answer under it. */
+function Aside({ label, inline, children }: { label: string; inline?: boolean; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" class="aside-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
+      {open && (inline ? <span class="aside-inline"> ({children})</span> : <span class="aside-text">{children}</span>)}
+    </>
+  );
+}
+
+const MAPS_PRICING = 'https://mapsplatform.google.com/pricing/';
+
 const PROMPT = () =>
   `Please set up my own Calendula from ${REPO_URL ?? '<link to the code>'}. ` +
   'Read docs/SETUP-FOR-CLAUDE.md first, ask me everything you need from me in one go, then do the steps.';
@@ -92,35 +115,67 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
 
         <article class="card help-article">
           <section class="help-section setup-intro">
+            <p class="setup-lead">Sow your own!</p>
+            <p>Calendula will bloom in your Cloudflare and Google account.</p>
             <p>
-              {standalone ? 'This Calendula belongs to one person. ' : ''}
-              You can grow your own: it lives on your own Cloudflare account and talks only to your Google accounts, so
-              your calendars stay between you, Cloudflare and Google. It does two things, and you can have either or both:
-              events from other calendars sent to you as invitations, and travel blocks that tell you when to leave.
+              <Feat kind="travel" /> needs only those two. If you also want the calendar cleanup, <Feat kind="invites" />,
+              you need a second Google account<span class="fn">*</span>.
+            </p>
+            <p>
+              {standalone ? 'This Calendula belongs to one person; yours would be your own. ' : ''}
+              Your Calendula is a fork of the <RepoLink href={REPO_URL}>GitHub project</RepoLink> and has no account with
+              anyone else: everything stays between you and your Cloudflare and Google accounts.
+            </p>
+            <p class="setup-note">
+              <span class="fn">*</span>Have a paid Google Workspace? There, a “robot” account (a Google Cloud service
+              account) could do the sending in place of a second account. Calendula doesn’t do that yet, so for now it’s
+              a second ordinary account.
             </p>
           </section>
 
           <Section id="need">
             <dl class="help-defs">
-              <dt>Google accounts</dt>
+              <dt>Google account(s)</dt>
               <dd>
-                Your <strong>main</strong> account holds your calendar. The <strong>sender</strong> holds the calendars
-                whose events you want as invitations; travel blocks alone don’t need it. It has to be a second account,
-                because Google doesn’t send you invitations from yourself: an old account you’re moving away from, or a
-                fresh free Gmail made for this.
                 <ul class="setup-sub">
+                  <li>Your <strong>main</strong> account holds your calendar.</li>
+                  <li>For <Feat kind="travel" />, one Google account is enough.</li>
+                  <li>
+                    For <Feat kind="invites" />, a second account is needed: it subscribes to those calendars and holds
+                    your <Aside label="recurring, optional events" inline>e.g. a weekly bar night or a monthly book club</Aside>.{' '}
+                    <Aside label="Why a second account?">
+                      Google doesn’t send you invitations from yourself. An old Google account you’re moving away from, your
+                      spam Gmail or a fresh one made for this all work.
+                    </Aside>
+                  </li>
                   <li>A work or own-domain account (Google Workspace) works as either one, if its admin lets it sign in to apps Google hasn’t verified.</li>
-                  <li>A “robot” account (a Google Cloud service account) can’t be the sender: Google doesn’t let those send invitations outside a paid Workspace.</li>
+                  <li>
+                    With a paid Workspace, a “robot” account (a Google Cloud service account) could be the sender instead;
+                    Calendula doesn’t support that yet.
+                  </li>
                 </ul>
               </dd>
               <dt>Cloudflare</dt>
               <dd>An account on the free plan. Calendula runs there.</dd>
               <dt>Google Cloud</dt>
-              <dd>A project. For travel blocks also billing, which means a payment card: Google Maps needs it for travel times.</dd>
+              <dd>
+                <ul class="setup-sub">
+                  <li>A project to connect to.</li>
+                  <li>
+                    For <Feat kind="travel" /> also billing, which means a payment card: Google Maps needs it for travel
+                    times. <Aside label="Costs?">
+                      Google Maps includes a free allowance each month, about 10,000 lookups per service; one calendar
+                      uses a few hundred, around a thousand with Fastest. A budget alert in Google Cloud Billing, set to a
+                      small amount like €1, warns you if that ever changes. It warns, it doesn’t stop charges.{' '}
+                      <a href={MAPS_PRICING} target="_blank" rel="noopener noreferrer">Google’s prices<Icon name="external-link" size={12} class="setup-ext" /></a>
+                    </Aside>
+                  </li>
+                </ul>
+              </dd>
               <dt>A computer</dt>
               <dd>With Node.js 20 or newer, and <RepoLink href={REPO_URL}>the code</RepoLink>.</dd>
-              <dt>Your own domain <span class="meta">(optional)</span></dt>
-              <dd>
+              <dt class="is-optional">Optional: your own domain</dt>
+              <dd class="is-optional">
                 For an address like <span class="help-example">calendula.example.com</span>, if the domain is on the same
                 Cloudflare account. Without one, Calendula lives at a <span class="help-example">workers.dev</span> address.
               </dd>
@@ -131,9 +186,9 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
 
           <Section id="one">
             <dl class="help-defs">
-              <dt>Travel blocks only</dt>
+              <dt><Feat kind="travel" /> only</dt>
               <dd>Your main Google account is enough: skip the sender (step 8) and adding it to your contacts (step 9).</dd>
-              <dt>Invitations only</dt>
+              <dt><Feat kind="invites" /> only</dt>
               <dd>
                 No Maps key and no payment card: turn on only the Google Calendar API, skip steps 5 and 10, and switch
                 travel blocks off in <AppLink to="/travel">Travel</AppLink>.
@@ -144,11 +199,12 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
           <Section id="cost">
             <p>Nothing, for one person’s calendar.</p>
             <ul>
-              <li>Cloudflare’s free plan and Google’s Calendar API cost nothing.</li>
+              <li>Cloudflare’s free plan and Google’s Calendar API are free.</li>
               <li>
                 Google Maps gives each of its services a free allowance per month and charges beyond it. Calendula
-                remembers travel times, so one calendar makes few lookups. Google’s prices change; check them on
-                Google Maps Platform before you start.
+                remembers travel times, so one calendar makes few lookups. Google’s prices change; check them
+                on <a href={MAPS_PRICING} target="_blank" rel="noopener noreferrer">Google Maps Platform<Icon name="external-link" size={12} class="setup-ext" /></a> before
+                you start.
               </li>
               <li>A budget alert in Google Cloud Billing tells you if that ever changes.</li>
             </ul>
@@ -170,7 +226,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
             <h3>Only you can</h3>
             <ul>
               <li>Create the accounts and the Google Cloud project</li>
-              <li>Type passwords, passkeys and sign-in codes</li>
+              <li>If you’re not signed in: type passwords, passkeys and sign-in codes</li>
               <li>Accept terms and enter payment details</li>
               <li>Get past Google’s warning when you sign in (<a href="#unverified">below</a>)</li>
               <li>Decide which calendars Calendula follows</li>
@@ -199,7 +255,8 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 address <Kw>https://&lt;your address&gt;/auth/google/callback</Kw>.
               </li>
               <li>
-                <strong>Maps key.</strong> An API key, restricted to the Geocoding API and the Routes API only.
+                <strong>Maps key</strong> <Feat kind="travel" />. An API key, restricted to the Geocoding API and the Routes
+                API only.
               </li>
               <li>
                 <strong>Build and deploy.</strong> Set your address in <Kw>wrangler.toml</Kw>, set the secrets (the
@@ -212,7 +269,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 in <AppLink to="/settings">Settings › Google accounts</AppLink>.
               </li>
               <li>
-                <strong>Connect the sender.</strong> First lower the pace
+                <strong>Connect the sender</strong> <Feat kind="invites" />. First lower the pace
                 in <AppLink to="/settings/advanced">Settings › Advanced</AppLink> to a few an hour: Calendula adds every
                 calendar the sender subscribes to. Then choose Connect for the sender in <AppLink to="/settings">Settings ›
                 Google accounts</AppLink> and pick it in Google’s account chooser. Delete the calendars you don’t want
@@ -224,7 +281,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 its invitations land in your calendar.
               </li>
               <li>
-                <strong>Home address</strong> in <AppLink to="/travel">Travel › Home and calendars</AppLink>, for travel blocks. It’s
+                <strong>Home address</strong> <Feat kind="travel" /> in <AppLink to="/travel">Travel › Home and calendars</AppLink>, for travel blocks. It’s
                 stored encrypted.
               </li>
               <li>
@@ -243,9 +300,14 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
               Google verifies apps offered to the public; yours is used by you alone, on your own account, so it never
               needs to be.
             </p>
+            <figure class="setup-shot">
+              <img src="/setup/unverified-app.webp" width="773" height="855" loading="lazy"
+                alt="Google’s warning “Google hasn’t verified this app”, with the link “Go to example.com (unsafe)” in a red box and a “Back to safety” button" />
+              <figcaption>Google’s warning, with your own address where this says example.com.</figcaption>
+            </figure>
             <p>
-              Choose <strong>Advanced</strong>, then <strong>Go to … (unsafe)</strong>, and tick every box on the next
-              screen: Calendula needs each one to read and write your calendars.
+              Choose <strong>Go to … (unsafe)</strong> (on some screens it’s under <strong>Advanced</strong>), and tick
+              every box on the next screen: Calendula needs each one to read and write your calendars.
             </p>
           </Section>
         </article>

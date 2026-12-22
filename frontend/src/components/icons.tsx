@@ -136,13 +136,11 @@ const ICONS = {
       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </>
   ),
-  // A seed packet with a simple flower on its front ("Grow your own", G1b). The flower takes the
-  // accent (.icon-accent), the packet the text colour.
+  // An empty seed packet: "Grow your own" puts the Calendula mark on its front (components/GrowIcon.tsx).
   'seed-packet': (
     <>
       <path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" />
       <path d="M5 7.5h14" />
-      <g class="icon-accent" fill="currentColor" stroke="none"><circle cx="12.00" cy="11.95" r="1.55" /><circle cx="14.23" cy="13.57" r="1.55" /><circle cx="13.38" cy="16.20" r="1.55" /><circle cx="10.62" cy="16.20" r="1.55" /><circle cx="9.77" cy="13.57" r="1.55" /></g>
     </>
   ),
   loader: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
