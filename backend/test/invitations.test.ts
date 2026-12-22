@@ -111,9 +111,9 @@ describe('sources', () => {
   });
 
   it('auto-adds a calendar subscribed later, but never brings back one the user deleted', async () => {
-    g.calendarLists.get(OLD_ACCOUNT.sub)!.push({ id: 'saige@group.calendar.google.com', summary: 'SAIGE', accessRole: 'reader' });
+    g.calendarLists.get(OLD_ACCOUNT.sub)!.push({ id: 'book-club@group.calendar.google.com', summary: 'Book Club', accessRole: 'reader' });
     await later(6 * HOUR);
-    expect(await sourceByKind('calendar', 'SAIGE')).toBeTruthy();
+    expect(await sourceByKind('calendar', 'Book Club')).toBeTruthy();
 
     const luma = await sourceByKind('calendar', 'Luma');
     expect((await call('DELETE', `/sources/${luma.id}`)).status).toBe(200);

@@ -10,7 +10,7 @@ dist-mock/
 .env.*
 !.env.example
 
-# Local only: planning notes with personal details, and the migration's real calendar IDs
+# Local only, never committed
 docs/PLAN.md
 docs/UI-SPEC.md
 docs/UI-DESIGN.md
