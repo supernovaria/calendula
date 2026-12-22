@@ -135,19 +135,6 @@
 .time-input { width: 92px; height: 30px; padding: 0 8px; font-variant-numeric: tabular-nums; }
 .dash { color: var(--faint); }
 
-.mute { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.word-chip {
-  display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 3px 0 9px;
-  border-radius: var(--r-chip); background: var(--surface-2); border: var(--hair) solid var(--line); font-size: var(--fs-control);
-}
-.word-chip button {
-  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
-  border: 0; border-radius: 5px; background: transparent; color: var(--faint);
-}
-.word-chip button:hover { color: var(--text); background: var(--hover); }
-.mute-add { display: inline-flex; align-items: center; gap: 2px; }
-.mute-input { width: 150px; height: 28px; }
-.mute-error { flex-basis: 100%; }
 
 /* ---- One source ---- */
 .source-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: 22px; margin-top: -6px; }

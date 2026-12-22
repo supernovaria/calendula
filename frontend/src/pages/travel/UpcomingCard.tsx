@@ -128,6 +128,11 @@ function UpcomingRow({ e, saving, updating, error, onChoose }: {
           )}
           <span class="up-title-text">{displayTitle(e)}</span>
           {e.maybe && <Chip tone="neutral">Maybe</Chip>}
+          {e.work && (
+            <Tooltip text={e.at_work_address ? 'A work event, at your work address' : 'A work event, at its own place'}>
+              <Chip tone="neutral">Work</Chip>
+            </Tooltip>
+          )}
         </span>
         <span class="meta up-blocks">
           {updating ? <PendingNote>Updating blocks</PendingNote> : (

@@ -36,6 +36,7 @@ const SECTIONS: Array<{ id: HelpSection; title: string }> = [
   { id: 'modes', title: 'How you get there' },
   { id: 'events', title: 'Which events count' },
   { id: 'going-home', title: 'Going home or staying out' },
+  { id: 'work', title: 'Work' },
   { id: 'trips', title: 'Trips' },
   { id: 'round-trips', title: 'A round trip' },
   { id: 'buffers', title: 'Arriving early' },
@@ -65,6 +66,8 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
   const arrival = t?.trip_arrival_hours ?? 12;
   const pair = t?.trip_pair_days ?? 21;
   const slack = t?.walk_slack_minutes ?? 10;
+  const stay = t?.stay_gap_minutes ?? 120;
+  const stayText = stay >= 60 && stay % 60 === 0 ? `${stay / 60} ${stay === 60 ? 'hour' : 'hours'}` : `${stay} minutes`;
   const yours = !!t;
 
   // Open at the section in the URL (/travel/help#trips); in-page links scroll by themselves.
@@ -143,6 +146,31 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
               After an event you get a “Return home” block, unless your next event is close in time. Then you go straight
               on, and the next block starts where you are. Calendula only sends you home in between when you’d have a real
               stay at home, not just ten minutes before leaving again.
+            </p>
+            <p>
+              When two events on the same day are at the same place with a short gap between them, you stay there: no
+              block home and back, like a lunch break between two work meetings.
+              {stay > 0 ? <> Short means {stayText} at most{yours ? ' (as you’ve set it)' : ' (you can change this)'} in <AppLink to="/travel">Travel › Work</AppLink>.</> : <> You’ve turned this off in <AppLink to="/travel">Travel › Work</AppLink>.</>}
+              {' '}If the gap is longer, Calendula sends you home only if it’s worth it, as above.
+            </p>
+          </Section>
+
+          <Section id="work">
+            <p>
+              Give Calendula your work address in <AppLink to="/travel">Travel › Work</AppLink>, and tell it which events
+              are work:
+            </p>
+            <ul>
+              <li>the events in your work calendars, and</li>
+              <li>the events whose title starts with a word you choose, such as <Kw>Work</Kw> or <Kw>💼</Kw>. Capitals don’t matter, and emoji in front are skipped, so <span class="help-example">🗓️ Work: planning</span> counts.</li>
+            </ul>
+            <p>
+              A work event without a place gets your work address. If you write a different place in the event, that place
+              wins, unless no map can find it (a meeting room’s name, say): then it’s your work address too.
+            </p>
+            <p>
+              Calendula reads your work calendars as well, even if they aren’t among your travel calendars. Together they
+              can be at most 8.
             </p>
           </Section>
 

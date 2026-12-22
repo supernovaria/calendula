@@ -8,7 +8,8 @@ import { useEffect, useId, useState } from 'preact/hooks';
 import type * as T from '../../api/types';
 import { ApiError } from '../../api/client';
 import { Icon } from '../../components/icons';
-import { Button, Slider, Spinner, Switch, Tooltip } from '../../components/ui';
+import { Slider, Spinner, Switch, Tooltip } from '../../components/ui';
+import { WordList } from '../../components/WordList';
 import { errorText } from '../../wording';
 import { addMuteWord, DAY_SHORT, isHHMM, MAX_HORIZON_DAYS, originText, resetText, WEEKDAYS, type Origin } from './logic';
 import { cx } from '../../lib/cx';
@@ -164,31 +165,9 @@ function HoursLine({ label, value, onChange }: { label: string; value: T.TimeRan
 }
 
 function MuteWords({ words, onChange }: { words: string[]; onChange: (w: string[]) => void }) {
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const add = () => {
-    const r = addMuteWord(words, draft);
-    setError(r.error);
-    if (!r.error && r.words !== words) { onChange(r.words); setDraft(''); }
-  };
   return (
-    <div class="mute">
-      {words.map((w) => (
-        <span class="word-chip" key={w}>
-          {w}
-          <button type="button" aria-label={`Stop muting “${w}”`} onClick={() => onChange(words.filter((x) => x !== w))}>
-            <Icon name="x" size={11} strokeWidth={2.2} />
-          </button>
-        </span>
-      ))}
-      <span class="mute-add">
-        <input class="text-input mute-input" placeholder="Add a word" aria-label="Add a mute word" value={draft}
-          onInput={(e) => { setDraft((e.target as HTMLInputElement).value); setError(null); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <Button size="sm" variant="ghost" icon="plus" class={draft.trim() ? '' : 'is-hidden'} tabIndex={draft.trim() ? 0 : -1} onClick={add}>Add</Button>
-      </span>
-      {error && <span class="rule-msg is-error mute-error">{error}</span>}
-    </div>
+    <WordList words={words} onChange={onChange} add={addMuteWord} placeholder="Add a word" inputLabel="Add a mute word"
+      removeLabel={(w) => `Stop muting “${w}”`} />
   );
 }
 

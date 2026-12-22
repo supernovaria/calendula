@@ -185,7 +185,10 @@ export function buildState(scenario: string, now: () => number = Date.now): Mock
       return_home_window_minutes: 120, min_home_minutes: 30, home_worth_ratio: 1.5, same_place_radius_m: 150, min_trip_minutes: 5,
       trip_buffers: { ...DEFAULT_TRIP_BUFFERS }, trip_buffer_block: true, trip_arrival_hours: 12, trip_pair_days: 21, trip_emoji: TRIP_EMOJI,
       travel_mode: 'transit', walk_slack_minutes: 10, mode_emoji: MODE_EMOJI,
-      calendars: ['primary'], problems: empty ? ['home_missing'] : [], last_run_at: t - 50 * MIN, upcoming_blocks: empty ? 0 : 9, pending: null,
+      calendars: ['primary'],
+      work_address: empty ? null : 'Beispielweg 7, 10117 Berlin', work_calendars: empty ? [] : ['work@group.calendar.google.com'],
+      work_keywords: empty ? [] : ['Work', '💼'], stay_gap_minutes: 120,
+      problems: empty ? ['home_missing'] : [], last_run_at: t - 50 * MIN, upcoming_blocks: empty ? 0 : 9, pending: null,
     },
     upcoming: empty ? [] : buildUpcoming(t),
     periods: empty ? [] : [
@@ -326,6 +329,8 @@ function buildUpcoming(t: number): MockUpcoming[] {
     keyword?: 'one_way' | 'skip'; override?: T.OverrideMode; outReason?: T.ReasonCode; retReason?: T.ReasonCode;
     /** How each leg goes (Fastest picks per leg); public transport unless given. */
     out?: T.RouteMode; ret?: T.RouteMode;
+    /** A work event; `atWork`: at the work address. */
+    work?: boolean; atWork?: boolean;
   } = {}): MockUpcoming => {
     const start = at(t, day, hh, mm);
     const end = start + minutes * MIN;
@@ -348,6 +353,7 @@ function buildUpcoming(t: number): MockUpcoming[] {
         : full;
     const base: MockUpcoming = {
       key, start: isoLocal(start), end: isoLocal(end), title, category: o.category ?? null, maybe: !!o.maybe, override: 'auto',
+      work: !!o.work, at_work_address: !!o.atWork,
       ...auto, auto, full,
     };
     return o.override ? applyOverride(base, o.override) : base;
@@ -358,6 +364,9 @@ function buildUpcoming(t: number): MockUpcoming[] {
     ev('c27d9e41f8a05b63', 2, 19, 30, 210, 'Club night at Sisyphos', { travel: 28, back: 30, maybe: true, ret: 'drive' }),
     ev('5e0a3f9c1d7b8264', 3, 8, 12, 106, '🚆 ICE Berlin Hbf → Hamburg Hbf (ICE 1007)', { travel: 18, buffer: 25, category: 'train', arrival: 'Hamburg Hbf' }),
     ev('a6d4b2e8f0c19375', 3, 14, 0, 90, 'Workshop at Kampnagel', { travel: 24, back: 24, ret: 'bicycle' }),
+    // A work day: no place in the events, so the work address; the lunch break is a stay.
+    ev('4d2b8f6a0e9c1735', 4, 9, 0, 180, '💼 Planning', { travel: 26, retReason: 'stay', work: true, atWork: true }),
+    ev('8a0c6e2f4b1d9573', 4, 13, 0, 270, 'Work: reviews', { back: 26, outReason: 'same_place', work: true, atWork: true }),
     ev('71f3c9a5e2d08b46', 5, 17, 4, 106, '🚆 Hamburg Hbf → Berlin Hbf', { buffer: 25, category: 'train', arrival: 'Berlin Hbf', outReason: 'round_trip' }),
     ev('d8b0e6a3c5f17942', 6, 18, 0, 120, 'Climbing at Ostbloc', { travel: 16, back: 16, override: 'skip' }),
     ev('2c9a7f1e4b6d0853', 7, 10, 0, 420, 'Board meeting, Leipzig', { travel: 35, back: 35, keyword: 'one_way', arrival: 'Augustusplatz 9, Leipzig' }),

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Period } from '../../api/types';
 import { GOOGLE_PALETTE, normalizeHex, presetName, readableOn } from './colours';
 import { checkDraft, draftOf, isPlainDate, periodName, rangeText, splitPeriods, todayPlain, whenOf } from './periods';
-import { toggleCalendar, MAX_CALENDARS } from './calendars';
+import { canAdd, readCount, toggleCalendar, toggleWorkCalendar, MAX_CALENDARS } from './calendars';
+import { addKeyword, stayHint } from './work-rules';
 import { colourStatusText, travelProblemText } from '../../wording';
 
 const today = '2026-12-21';
@@ -82,6 +83,39 @@ describe('travel calendars', () => {
     expect(toggleCalendar(['primary'], 'primary')).toEqual(['primary']);
     const full = Array.from({ length: MAX_CALENDARS }, (_, i) => `c${i}`);
     expect(toggleCalendar(full, 'extra')).toEqual(full);
+  });
+
+  it('counts work calendars toward the 8 travel reads, each calendar once', () => {
+    const seven = Array.from({ length: 7 }, (_, i) => `c${i}`);
+    expect(readCount(seven, ['c0', 'w1'])).toBe(8);
+    expect(toggleCalendar(seven, 'x', ['w1'])).toEqual(seven); // 7 + w1 = 8 already
+    expect(toggleCalendar(seven, 'w1', ['w1'])).toEqual([...seven, 'w1']); // already read: costs nothing
+    expect(canAdd('c3', seven, ['w1'])).toBe(true);
+  });
+
+  it('work calendars toggle freely from none, within the same limit', () => {
+    expect(toggleWorkCalendar([], 'work', ['primary'])).toEqual(['work']);
+    expect(toggleWorkCalendar(['work'], 'work', ['primary'])).toEqual([]);
+    const eight = Array.from({ length: MAX_CALENDARS }, (_, i) => `c${i}`);
+    expect(toggleWorkCalendar([], 'w', eight)).toEqual([]);
+    expect(toggleWorkCalendar([], 'c2', eight)).toEqual(['c2']);
+  });
+});
+
+describe('work keywords and the stay setting', () => {
+  it('adds keywords the way the backend stores them', () => {
+    expect(addKeyword([], '  Work ')).toEqual({ words: ['Work'], error: null });
+    expect(addKeyword(['Work'], '   ')).toEqual({ words: ['Work'], error: null });
+    expect(addKeyword(['Work'], 'work').error).toBe('“work” is already a keyword.');
+    expect(addKeyword(['💼'], '💼️').error).toMatch(/already/); // with a variation selector
+    expect(addKeyword([], 'x'.repeat(41)).error).toBe('At most 40 characters.');
+    expect(addKeyword(Array.from({ length: 20 }, (_, i) => `k${i}`), 'one more').error).toBe('At most 20 keywords.');
+  });
+
+  it('says what the gap setting does, in hours when it can', () => {
+    expect(stayHint(120)).toMatch(/up to 2 h apart/);
+    expect(stayHint(90)).toMatch(/up to 90 min apart/);
+    expect(stayHint(0)).toMatch(/^Off/);
   });
 });
 

@@ -34,7 +34,7 @@ export type ReasonCode =
   | 'maybe_not_confirmed' | 'google_error' | 'token_revoked' | 'missing_scopes' | 'budget_exhausted'
   | 'internal_error' | 'maps_key_missing' | 'home_missing' | 'missing_scope'
   // Travel: why one leg of an event got no block (GET /travel/upcoming)
-  | 'chained' | 'trip' | 'one_way' | 'return_off' | 'skipped_by_you' | 'no_travel_keyword' | 'round_trip';
+  | 'chained' | 'stay' | 'trip' | 'one_way' | 'return_off' | 'skipped_by_you' | 'no_travel_keyword' | 'round_trip';
 
 export type Params = Record<string, string | number>;
 
@@ -275,6 +275,15 @@ export interface Travel {
   /** Read-only: the emoji that starts a block's title, per mode. */
   mode_emoji: Record<RouteMode, string>;
   calendars: string[];
+  // Travel: work (backend travel/work.ts)
+  /** Where work events without a place are; null = not set. */
+  work_address: string | null;
+  /** Calendars whose events are work; read for travel blocks too (with `calendars` at most 8). */
+  work_calendars: string[];
+  /** An event whose title starts with one of these is work (at most 20, 1–40 characters). */
+  work_keywords: string[];
+  /** Two events at the same place on the same day at most this many minutes apart: you stay there (0–480). */
+  stay_gap_minutes: number;
   problems: Array<'home_missing' | 'maps_key_missing' | 'main_not_connected'>;
   last_run_at: Epoch | null;
   upcoming_blocks: number;
@@ -303,6 +312,10 @@ export interface TravelPatch {
   trip_pair_days?: number;
   travel_mode?: TravelMode;
   walk_slack_minutes?: number;
+  work_address?: string | null;
+  work_calendars?: string[];
+  work_keywords?: string[];
+  stay_gap_minutes?: number;
 }
 
 // Travel: trips and the upcoming list (backend travel/trip.ts, travel/upcoming.ts)
@@ -332,6 +345,10 @@ export interface UpcomingEvent {
   /** How each leg is timed (a fallback block reports "drive"); `mode` is the outbound's, else the return's. */
   mode: RouteMode | null;
   modes: { outbound: RouteMode | null; return: RouteMode | null };
+  /** A work event (a work calendar or keyword). */
+  work: boolean;
+  /** Its place is the work address (it had none, or one no map finds). */
+  at_work_address: boolean;
 }
 
 export interface Upcoming { events: UpcomingEvent[]; last_run_at: Epoch | null; pending: Pending | null }

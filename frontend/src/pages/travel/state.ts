@@ -30,6 +30,10 @@ export function travelFieldText(field: string): string {
     case 'trip_buffers': return 'Use a whole number of minutes from 0 to 600.';
     case 'trip_arrival_hours': return 'Use whole hours from 0 to 168.';
     case 'trip_pair_days': return 'Use whole days from 0 to 60.';
+    case 'work_address': return 'Use an address up to 300 characters.';
+    case 'work_calendars': return 'Travel and work calendars together: at most 8.';
+    case 'work_keywords': return 'At most 20 words, each up to 40 characters.';
+    case 'stay_gap_minutes': return 'Use a whole number of minutes from 0 to 480.';
     default: return 'That value isn’t accepted.';
   }
 }

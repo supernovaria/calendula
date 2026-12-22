@@ -323,16 +323,39 @@ export function createMockServer(scenario: string) {
     if (b.maybe_mode !== undefined && !['off', 'same_as_yes', 'marked'].includes(b.maybe_mode)) return err(400, 'invalid', { field: 'maybe_mode' });
     if (b.maybe_calendar !== undefined && !['same', 'separate'].includes(b.maybe_calendar)) return err(400, 'invalid', { field: 'maybe_calendar' });
     if (b.calendars !== undefined && (!Array.isArray(b.calendars) || b.calendars.length < 1 || b.calendars.length > 8)) return err(400, 'invalid', { field: 'calendars' });
+    // Travel: work (backend travel/work.ts, feature.ts travelPatch)
+    if (b.work_calendars !== undefined && (!Array.isArray(b.work_calendars) || b.work_calendars.length > 8 || !b.work_calendars.every((x: unknown) => typeof x === 'string' && x))) return err(400, 'invalid', { field: 'work_calendars' });
+    if (new Set<string>([...(b.calendars ?? s.travel.calendars), ...(b.work_calendars ?? s.travel.work_calendars)]).size > 8) {
+      return err(400, 'invalid', { field: b.work_calendars !== undefined ? 'work_calendars' : 'calendars' });
+    }
+    if (b.work_address !== undefined && b.work_address !== null && (typeof b.work_address !== 'string' || b.work_address.length > 300)) return err(400, 'invalid', { field: 'work_address' });
+    if (b.work_keywords !== undefined) {
+      const v = b.work_keywords;
+      if (!Array.isArray(v) || !v.every((x: unknown) => typeof x === 'string' && x.trim().length <= 40)) return err(400, 'invalid', { field: 'work_keywords' });
+      // Trimmed, empty ones dropped, the first of duplicates in any case kept.
+      const seen = new Set<string>();
+      const clean = (v as string[]).map((w) => w.trim()).filter((w) => {
+        const k = w.replace(/\u{FE0F}/gu, '').toLowerCase();
+        if (!w || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      if (clean.length > 20) return err(400, 'invalid', { field: 'work_keywords' });
+      b.work_keywords = clean;
+    }
+    if (b.stay_gap_minutes !== undefined && (!Number.isInteger(b.stay_gap_minutes) || b.stay_gap_minutes < 0 || b.stay_gap_minutes > 480)) return err(400, 'invalid', { field: 'stay_gap_minutes' });
     for (const f of ['colour', 'maybe_colour'] as const) {
       if (b[f] !== undefined && b[f] !== null && !/^#[0-9a-f]{6}$/i.test(b[f])) return err(400, 'invalid', { field: f });
     }
     const t = s.travel;
-    for (const k of ['enabled', 'buffer_minutes', 'maybe_mode', 'maybe_calendar', 'return_home_window_minutes', 'min_home_minutes', 'home_worth_ratio', 'same_place_radius_m', 'min_trip_minutes', 'timezone', 'trip_buffer_block', 'trip_arrival_hours', 'trip_pair_days', 'travel_mode', 'walk_slack_minutes'] as const) {
+    for (const k of ['enabled', 'buffer_minutes', 'maybe_mode', 'maybe_calendar', 'return_home_window_minutes', 'min_home_minutes', 'home_worth_ratio', 'same_place_radius_m', 'min_trip_minutes', 'timezone', 'trip_buffer_block', 'trip_arrival_hours', 'trip_pair_days', 'travel_mode', 'walk_slack_minutes', 'work_keywords', 'stay_gap_minutes'] as const) {
       if (b[k] !== undefined) (t as unknown as Record<string, unknown>)[k] = b[k];
     }
     if (b.trip_buffers !== undefined) t.trip_buffers = { ...t.trip_buffers, ...b.trip_buffers };
     if (b.home_address !== undefined) t.home_address = b.home_address === null ? null : b.home_address.trim();
     if (b.calendars !== undefined) t.calendars = [...new Set<string>(b.calendars)];
+    if (b.work_calendars !== undefined) t.work_calendars = [...new Set<string>(b.work_calendars)];
+    if (b.work_address !== undefined) t.work_address = typeof b.work_address === 'string' && b.work_address.trim() ? b.work_address.trim() : null;
     for (const f of ['colour', 'maybe_colour'] as const) {
       if (b[f] === undefined) continue;
       t[f] = { value: b[f] === null ? null : b[f].toLowerCase(), status: b[f] === null ? null : 'pending' };

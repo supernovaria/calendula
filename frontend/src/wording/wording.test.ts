@@ -69,7 +69,7 @@ describe('reasons, health, errors, push', () => {
     expect(reasonText('google_error', { http: 400 })).toBe('Google refused it (400)');
     expect(reasonText('duplicate_withdrawn')).toBe('Withdrawn: you got the organiser’s own invitation.');
     // Travel: leg reasons from GET /travel/upcoming
-    for (const c of ['chained', 'trip', 'one_way', 'return_off', 'skipped_by_you', 'no_travel_keyword', 'round_trip']) expect(reasonText(c)).not.toMatch(/^Unknown/);
+    for (const c of ['chained', 'stay', 'trip', 'one_way', 'return_off', 'skipped_by_you', 'no_travel_keyword', 'round_trip']) expect(reasonText(c)).not.toMatch(/^Unknown/);
   });
   it('words source health', () => {
     expect(sourceHealthText({ status: 'error', code: 'google_error', params: { http: 500 }, since: null })).toBe('Google refused the last read (500).');

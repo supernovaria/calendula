@@ -73,13 +73,14 @@ export function blockParts(e: T.UpcomingEvent): Part[] {
   else if (r.outbound) parts.push({ kind: 'none', text: r.outbound === 'round_trip' ? 'No block there: already where it leaves from' : `No block there: ${lowerFirst(reasonText(r.outbound))}` });
   if (buffer) parts.push({ kind: 'block', text: `${minutes(buffer)} min buffer` });
   if (back) parts.push({ kind: 'block', text: `${by(e.modes?.return)}Return home ${hhmm(Date.parse(back.start))}` });
-  else if (r.return) parts.push({ kind: 'none', text: returnText(r.return) });
+  else if (r.return) parts.push({ kind: 'none', text: returnText(r.return, e.work) });
   return parts;
 }
 
-function returnText(code: T.ReasonCode): string {
+function returnText(code: T.ReasonCode, work?: boolean): string {
   switch (code) {
     case 'chained': return 'Straight on to the next event';
+    case 'stay': return work ? 'Staying at work for the next event' : 'Staying there for the next event';
     case 'trip': return 'No return after a trip';
     case 'one_way': return 'One way: no return';
     case 'return_off': return 'No return: going home is off';

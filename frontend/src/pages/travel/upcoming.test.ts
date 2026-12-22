@@ -6,7 +6,7 @@ const now = new Date(2026, 11, 21, 14, 30).getTime();
 const iso = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).toISOString();
 const ev = (extra: Partial<UpcomingEvent> = {}): UpcomingEvent => ({
   key: 'k1', start: iso(22, 19), end: iso(22, 21), title: 'Dinner', category: null, arrival: null, maybe: false,
-  override: 'auto', decided_by: null,
+  override: 'auto', decided_by: null, work: false, at_work_address: false,
   blocks: { outbound: { start: iso(22, 18, 32), end: iso(22, 18, 55) }, buffer: null, return: { start: iso(22, 21), end: iso(22, 21, 25) } },
   reasons: { outbound: null, return: null }, mode: 'transit', modes: { outbound: 'transit', return: 'transit' }, ...extra,
 });
@@ -41,6 +41,10 @@ describe('coming up', () => {
     expect(t(ev({ blocks: none, reasons: { outbound: 'skipped_by_you', return: 'skipped_by_you' } }))).toEqual(['No blocks: skipped by you']);
     expect(t(ev({ blocks: none, reasons: { outbound: 'no_travel_keyword', return: 'no_travel_keyword' } }))).toEqual(['No blocks: “no travel” in the notes']);
     expect(t(ev({ blocks: { ...ev().blocks, return: null }, reasons: { outbound: null, return: 'chained' } }))).toEqual(['🚋 Leave 18:32', 'Straight on to the next event']);
+    // A short gap at one place: you stay; for a work event, at work.
+    const stay = { blocks: { ...ev().blocks, return: null }, reasons: { outbound: null, return: 'stay' as const } };
+    expect(t(ev(stay))).toEqual(['🚋 Leave 18:32', 'Staying there for the next event']);
+    expect(t(ev({ ...stay, work: true }))).toEqual(['🚋 Leave 18:32', 'Staying at work for the next event']);
     expect(t(ev({ blocks: none, reasons: { outbound: 'too_short', return: null } }))).toEqual(['No block there: too short to travel for']);
   });
 

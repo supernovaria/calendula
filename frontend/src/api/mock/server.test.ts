@@ -35,6 +35,27 @@ describe('mock API', () => {
     const r = await api('PATCH', '/travel', { trip_buffers: { plane: 120 }, trip_buffer_block: false });
     expect(r.body).toMatchObject({ trip_buffers: { train: 25, plane: 120 }, trip_buffer_block: false });
   });
+  // Travel: work, validated like backend travel/feature.ts
+  it('shows the work settings and validates them like the backend', async () => {
+    const api = createMockServer('default');
+    const t = (await api('GET', '/travel', undefined)).body as Record<string, unknown>;
+    expect(t).toMatchObject({ work_calendars: ['work@group.calendar.google.com'], work_keywords: ['Work', '💼'], stay_gap_minutes: 120 });
+    expect(typeof t.work_address).toBe('string');
+    expect(await api('PATCH', '/travel', { stay_gap_minutes: 481 })).toMatchObject({ status: 400, body: { error: { field: 'stay_gap_minutes' } } });
+    expect(await api('PATCH', '/travel', { work_keywords: ['x'.repeat(41)] })).toMatchObject({ status: 400, body: { error: { field: 'work_keywords' } } });
+    expect(await api('PATCH', '/travel', { work_address: 3 })).toMatchObject({ status: 400, body: { error: { field: 'work_address' } } });
+    const eight = ['primary', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    expect(await api('PATCH', '/travel', { calendars: eight })).toMatchObject({ status: 400, body: { error: { field: 'calendars' } } }); // + the work calendar = 9
+    expect(await api('PATCH', '/travel', { work_calendars: ['primary'], calendars: eight })).toMatchObject({ status: 200 });
+    const r = await api('PATCH', '/travel', { work_address: '  ', work_keywords: [' Büro ', 'büro', ''], stay_gap_minutes: 60 });
+    expect(r.body).toMatchObject({ work_address: null, work_keywords: ['Büro'], stay_gap_minutes: 60 });
+  });
+  it('the demo has a work day whose lunch break is a stay', async () => {
+    const api = createMockServer('default');
+    const list = (await api('GET', '/travel/upcoming', undefined)).body as { events: Array<{ title: string; work: boolean; reasons: { return: string | null } }> };
+    const work = list.events.filter((e) => e.work);
+    expect(work.map((e) => e.reasons.return)).toEqual(['stay', null]);
+  });
   it('stores an override at once and answers like the backend', async () => {
     const api = createMockServer('default');
     const list = (await api('GET', '/travel/upcoming', undefined)).body as { events: Array<{ key: string; override: string; title: string }> };

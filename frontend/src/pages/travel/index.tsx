@@ -1,5 +1,5 @@
 /**
- * Travel (UI-SPEC 2.6, UI-DESIGN 6): on/off, home and calendars, coming up (per-event
+ * Travel (UI-SPEC 2.6, UI-DESIGN 6): on/off, home and calendars, work, coming up (per-event
  * Auto / One way / Skip), time away & pauses, rules (buffers, trips, Maybe answers, colour
  * with a light/dark preview), Advanced folded. Sub-page: /travel/help.
  * Data: GET/PATCH /travel, /travel/upcoming (+ overrides), /periods (+ restore),
@@ -18,11 +18,13 @@ import { UpcomingCard } from './UpcomingCard';
 import { PeriodsCard } from './PeriodsCard';
 import { RulesCard } from './Rules';
 import { useTravel, type TravelState } from './state';
-import { WhereCard } from './Where';
+import { useMainCalendars, WhereCard } from './Where';
+import { WorkCard } from './Work';
 import './travel.css';
 
 function Travel() {
   const travel = useTravel();
+  const cals = useMainCalendars();
   const t = travel.data;
 
   const onOff = (hideLabel: boolean) => t ? (
@@ -55,7 +57,8 @@ function Travel() {
               ))}
             </div>
           )}
-          <WhereCard travel={travel} />
+          <WhereCard travel={travel} cals={cals} />
+          <WorkCard travel={travel} cals={cals} />
           <UpcomingCard travelBusy={!!t?.pending} />
           <PeriodsCard />
           {t ? <RulesCard travel={travel} /> : <Card title="Rules" class="rules-skeleton" flush={false}><Skeleton w="md" /><Skeleton w="lg" /></Card>}
@@ -76,9 +79,9 @@ function Summary({ travel }: { travel: TravelState }) {
   return <>{t.last_run_at ? `${blocks} · planned ${whenPast(t.last_run_at).replace(/^Yesterday$/, 'yesterday')}` : blocks}</>;
 }
 
-export const page: PageDef = { id: 'travel', path: '/travel', title: 'Travel', icon: 'tram', key: '3', component: Travel, keywords: ['travel blocks', 'trips', 'coming up', 'upcoming', 'one way', 'skip', 'time away', 'pauses', 'home address', 'maybe', 'colour', 'calendars', 'buffer', 'time zone', 'advanced'] };
+export const page: PageDef = { id: 'travel', path: '/travel', title: 'Travel', icon: 'tram', key: '3', component: Travel, keywords: ['travel blocks', 'trips', 'coming up', 'upcoming', 'one way', 'skip', 'time away', 'pauses', 'home address', 'work', 'work address', 'work calendars', 'keywords', 'lunch break', 'maybe', 'colour', 'calendars', 'buffer', 'time zone', 'advanced'] };
 
 export const subpages: SubPageDef[] = [
   { pattern: '/travel/help', parent: 'travel', title: 'How travel blocks decide', component: Help,
-    keywords: ['help', 'trips', 'round trip', 'emoji', 'one-way', 'keywords', 'notes', 'buffer', 'skip', 'maybe', 'arrow'] },
+    keywords: ['help', 'work', 'lunch break', 'trips', 'round trip', 'emoji', 'one-way', 'keywords', 'notes', 'buffer', 'skip', 'maybe', 'arrow'] },
 ];

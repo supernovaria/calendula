@@ -9,7 +9,7 @@ import { Tooltip } from '../../components/ui';
 
 export const HELP_PATH = '/travel/help';
 
-export type HelpSection = 'when' | 'modes' | 'events' | 'going-home' | 'trips' | 'round-trips' | 'buffers' | 'your-choice' | 'keywords' | 'maybe' | 'away';
+export type HelpSection = 'when' | 'modes' | 'events' | 'going-home' | 'work' | 'trips' | 'round-trips' | 'buffers' | 'your-choice' | 'keywords' | 'maybe' | 'away';
 
 /** Scrolls the help page to a section (the one in the URL when none is given). */
 export function scrollToSection(id = location.hash.slice(1), smooth = false): void {

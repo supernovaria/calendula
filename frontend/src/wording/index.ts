@@ -79,6 +79,7 @@ export function reasonText(code: string, params: T.Params = {}): string {
     case 'missing_scope': return 'A permission is missing';
     // Travel: why one leg of an event got no block (GET /travel/upcoming)
     case 'chained': return 'Straight on to the next event';
+    case 'stay': return 'Staying there for the next event';
     case 'trip': return 'No way back after a trip';
     case 'one_way': return 'One way';
     case 'return_off': return 'Going home between events is off';
