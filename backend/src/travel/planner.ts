@@ -277,7 +277,8 @@ export function buildGapPlan(
       homeAtBStart: contexts.get(b.id)!.originAddress,
       aEndMs: eventEndMs(a),
       bStartMs: new Date(b.start.dateTime!).getTime(),
-      sameDay: localDateStr(new Date(eventEndMs(a)), timezone) === localDateStr(new Date(b.start.dateTime!), timezone),
+      // An event ending at midnight belongs to the day it ran on.
+      sameDay: localDateStr(new Date(eventEndMs(a) - 1), timezone) === localDateStr(new Date(b.start.dateTime!), timezone),
       ...(kinds?.get(a.id)?.noReturn ? { aArrival: kinds.get(a.id)!.arrival } : {}),
     });
   }

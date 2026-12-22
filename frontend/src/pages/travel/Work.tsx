@@ -33,7 +33,7 @@ export function WorkCard({ travel, cals }: { travel: TravelState; cals: MainCale
         {t ? (
           <WordList words={t.work_keywords} add={addKeyword} placeholder="Add a word" inputLabel="Add a work keyword"
             removeLabel={(w) => `Remove “${w}”`} disabled={!!travel.saving.work_keywords}
-            onChange={(words) => void travel.save('work_keywords', () => ({ work_keywords: words }))} />
+            onChange={(words) => travel.save('work_keywords', () => ({ work_keywords: words }))} />
         ) : <Skeleton w="md" />}
         <FieldMsg error={travel.errors.work_keywords} hint="Any case. An emoji works too, and emoji before the word are skipped." />
       </div>

@@ -21,6 +21,11 @@ const UNKNOWN_PLACE_RE = /^(?:tbd|tba|tbc|to be (?:announced|determined|confirme
 const URL_RE = /(?:^|\s)(?:https?:\/\/|www\.)\S+/i;
 const CALL_RE = /\b(?:microsoft teams|teams meeting|google meet|zoom(?: meeting| call)?|skype|jitsi|discord|video call|phone call)\b/i;
 
+/** "TBD", "n/a", "-" and the like: a place field that names no place. */
+export function isPlaceholderPlace(location: string): boolean {
+  return UNKNOWN_PLACE_RE.test(location.trim());
+}
+
 /** Locations no lookup can turn into a place. Checked before geocoding, so they cost nothing. */
 export function isUnplaceable(location: string): boolean {
   const l = location.trim();

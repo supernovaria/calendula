@@ -224,6 +224,20 @@ describe('work events get the work address', () => {
     expect(core.sql.all(`SELECT * FROM needs_you`)).toEqual([]);
   });
 
+  it('a work event whose place is a placeholder ("TBD") is at work', async () => {
+    put('Work: offsite prep', T(22, '10:00'), T(22, '11:00'), 'TBD');
+    await replan();
+    expect(blocks()[0]!.location).toBe(WORK);
+  });
+
+  it('an event ending at midnight and one the next morning at the same place are two days', async () => {
+    await patchTravel({ stay_gap_minutes: 480 });
+    put('Work late', T(22, '21:00'), T(23, '00:00'), undefined);
+    put('Work early', T(23, '06:00'), T(23, '08:00'), undefined);
+    await settle();
+    expect(titles()).toContain('🚋 Return home from Work late');
+  });
+
   it('without a work address, work events without a place get nothing (as before)', async () => {
     await patchTravel({ work_address: null });
     put('💼 Planning', T(22, '10:00'), T(22, '11:00'), undefined);

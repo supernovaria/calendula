@@ -9,7 +9,8 @@ import { Button } from './ui';
 
 export function WordList({ words, onChange, add, placeholder, inputLabel, removeLabel, disabled }: {
   words: string[];
-  onChange: (words: string[]) => void;
+  /** Saves the list; a returned false (a failed save) keeps the typed word in the field. */
+  onChange: (words: string[]) => void | Promise<boolean>;
   add: (words: string[], raw: string) => { words: string[]; error: string | null };
   placeholder: string;
   /** For screen readers: what the field adds. */
@@ -19,10 +20,13 @@ export function WordList({ words, onChange, add, placeholder, inputLabel, remove
 }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const commit = () => {
+  const commit = async () => {
     const r = add(words, draft);
     setError(r.error);
-    if (!r.error && r.words !== words) { onChange(r.words); setDraft(''); }
+    if (r.error || r.words === words) return;
+    const typed = draft;
+    setDraft('');
+    if ((await onChange(r.words)) === false) setDraft((d) => d || typed);
   };
   return (
     <div class="word-list">
@@ -37,8 +41,8 @@ export function WordList({ words, onChange, add, placeholder, inputLabel, remove
       <span class="word-add">
         <input class="text-input word-input" placeholder={placeholder} aria-label={inputLabel} value={draft} disabled={disabled}
           onInput={(e) => { setDraft((e.target as HTMLInputElement).value); setError(null); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
-        <Button size="sm" variant="ghost" icon="plus" class={draft.trim() ? '' : 'is-hidden'} tabIndex={draft.trim() ? 0 : -1} onClick={commit}>Add</Button>
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void commit(); } }} />
+        <Button size="sm" variant="ghost" icon="plus" class={draft.trim() ? '' : 'is-hidden'} tabIndex={draft.trim() ? 0 : -1} onClick={() => void commit()}>Add</Button>
       </span>
       {error && <span class="field-msg is-error word-error">{error}</span>}
     </div>

@@ -10,7 +10,7 @@ import { log } from '../log';
 import { notificationSettings, notify, oneEventStart } from '../push/notify';
 import { bufferBlock, outboundBlock, returnBlock } from './blocks';
 import { getTravelCalEvents, isEventPaused, type EventProcessContext } from './context';
-import { attendance, eligibility, isAcceptedInvitation } from './eligibility';
+import { attendance, eligibility, isAcceptedInvitation, isPlaceholderPlace } from './eligibility';
 import { distanceMeters, NoRouteError, type GeoService, type LatLng, type TravelFreshness } from './geo';
 import { MapsGeo, purgeGeoCache } from './maps';
 import { decideLeg, FALLBACK_INFLATION, GeocodeFailedError, normalizeAddress } from './needs-travel';
@@ -307,8 +307,9 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   for (const listedOne of listed) {
     let l = listedOne;
     if (isWorkEvent(l.ev, s)) {
-      // A work event without a place is at work; one with its own place keeps it.
-      const own = !!l.ev.location?.trim();
+      // A work event without a place (or with "TBD" and the like) is at work; one with its own
+      // place keeps it. A video link doesn't change that: work events often carry one by default.
+      const own = !!l.ev.location?.trim() && !isPlaceholderPlace(l.ev.location);
       work.set(l.key, { atWorkAddress: !own && !!s.work_address });
       if (!own && s.work_address) l = atWork(l);
     }
