@@ -14,7 +14,7 @@
 .setup-steps li::marker { color: var(--dim); font-variant-numeric: tabular-nums; }
 .setup-steps .kw { white-space: normal; overflow-wrap: anywhere; }
 
-.setup-sub { margin: 6px 0 0; color: var(--dim); }
+.setup-sub { margin: 0; }
 
 .setup-soon { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .setup-ext { display: inline-block; margin-left: 3px; vertical-align: -1px; color: var(--dim); }
@@ -24,7 +24,7 @@
   .setup-prompt .btn { align-self: flex-end; }
 }
 
-.setup-lead { font-size: var(--fs-value); font-weight: 650; color: var(--ink); }
+.setup-intro .setup-lead { font-size: var(--fs-value); font-weight: 650; color: var(--heading-ink); }
 .setup-intro p:not(.setup-lead) { color: var(--text); }
 .setup-note { font-size: var(--fs-small); color: var(--dim) !important; }
 

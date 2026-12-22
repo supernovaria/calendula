@@ -22,6 +22,7 @@ const write = (p: string, data: string | Buffer) => {
 };
 
 const geometry = markGeometry();
+const geometryFront = markGeometry('front');
 const MODES: ResolvedMode[] = ['light', 'dark'];
 
 // ---- 1. The mark module ----------------------------------------------------------
@@ -35,6 +36,9 @@ export interface MarkStop { offset: number; color: string }
 export interface MarkThemeColours { stops: MarkStop[]; centre: string; edge: string | null }
 
 export const MARK_GEOMETRY = ${JSON.stringify(geometry, null, 2)} as const;
+
+/** The first mark (M1, front view): the demo's sprouting calendulas. */
+export const MARK_GEOMETRY_FRONT = ${JSON.stringify(geometryFront, null, 2)} as const;
 
 export const MARK_COLOURS: Record<ThemeId, Record<ResolvedMode, MarkThemeColours>> = ${JSON.stringify(colours, null, 2)};
 `);

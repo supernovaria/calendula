@@ -79,20 +79,23 @@ function Overview() {
     }
   };
 
+  // An account's tile, on the computer and the phone alike: a ✓ when it's fine. No sender is a choice (travel
+  // blocks only), not a problem; a sender that needs reconnecting is.
+  const accountTile = (role: T.ConnectionRole, label: string): Tile => {
+    const c = s!.connections.find((x) => x.role === role);
+    const unused = role === 'sender' && (!c || c.status === 'not_connected');
+    return { label, value: c ? connectionText(c) : 'Not connected', state: c?.status === 'ok' ? 'ok' : unused ? 'plain' : 'warn' };
+  };
   const tiles: Tile[] = s ? [
     { label: 'Status', value: problemsText(problems), state: problems ? 'warn' : 'ok' },
-    ...(['main', 'sender'] as const).map((role): Tile => {
-      const c = s.connections.find((x) => x.role === role);
-      // No sender is a choice (travel blocks only), not a problem; a sender that needs reconnecting is.
-      const unused = role === 'sender' && (!c || c.status === 'not_connected');
-      return { label: role === 'main' ? 'Main account' : 'Sender account', value: c ? connectionText(c) : 'Not connected', state: c?.status === 'ok' ? 'ok' : unused ? 'plain' : 'warn' };
-    }),
+    accountTile('main', 'Main account'),
+    accountTile('sender', 'Sender account'),
     { label: 'Queue', value: queueText(s.queue_depth, s.next_run_at), state: 'plain' },
   ] : [{ label: 'Status', value: '' }, { label: 'Main account', value: '' }, { label: 'Sender account', value: '' }, { label: 'Queue', value: '' }];
 
   const phoneTiles: Tile[] = s ? [
-    { label: 'Main', value: connectionText(s.connections.find((c) => c.role === 'main') ?? { status: 'not_connected', pending: null }), state: 'plain' },
-    { label: 'Sender', value: connectionText(s.connections.find((c) => c.role === 'sender') ?? { status: 'not_connected', pending: null }), state: 'plain' },
+    accountTile('main', 'Main'),
+    accountTile('sender', 'Sender'),
     { label: 'Last check', value: lastChecked ? whenPast(lastChecked) : 'Not yet', state: 'plain' },
     { label: 'Queue', value: s.queue_depth === 0 ? 'Empty' : `${s.queue_depth} ${s.queue_depth === 1 ? 'job' : 'jobs'}`, state: 'plain' },
   ] : [{ label: 'Main', value: '' }, { label: 'Sender', value: '' }, { label: 'Last check', value: '' }, { label: 'Queue', value: '' }];

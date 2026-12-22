@@ -2,6 +2,7 @@
  * Google accounts (UI-SPEC 2.7, 8): main and sender, connect / reconnect, and what came
  * back from Google (`/settings?auth_error=…` or `?linked=<role>`).
  */
+import { demo } from '../../lib/demo';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../api/client';
 import type * as T from '../../api/types';
@@ -131,10 +132,13 @@ function AccountRow({ c, back, onClear, onChanged }: { c: T.Connection; back: Re
         {c.pending ? <PendingNote>{pendingText(c.pending)}</PendingNote>
           : back?.kind === 'linked' ? <Chip icon="check">Linked just now</Chip>
           : <Chip tone={tone} icon={c.status === 'ok' ? 'check' : c.status === 'needs_reconnect' ? 'alert' : undefined}>{connectionText(c)}</Chip>}
-        <Button size="sm" variant={c.connected && c.status === 'ok' ? 'outline' : 'tinted'} pending={busy === 'link'} onClick={() => void link(false)}
-          aria-label={`${c.connected ? 'Reconnect' : 'Connect'} the ${ROLE_TEXT[role].title.toLowerCase()}`}>
-          {c.connected ? 'Reconnect' : 'Connect'}
-        </Button>
+        {/* The demo can't reach Google: no button that would only say so. */}
+        {!demo && (
+          <Button size="sm" variant={c.connected && c.status === 'ok' ? 'outline' : 'tinted'} pending={busy === 'link'} onClick={() => void link(false)}
+            aria-label={`${c.connected ? 'Reconnect' : 'Connect'} the ${ROLE_TEXT[role].title.toLowerCase()}`}>
+            {c.connected ? 'Reconnect' : 'Connect'}
+          </Button>
+        )}
       </div>
       {failed && (
         <div class="account-return" role="alert">

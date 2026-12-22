@@ -36,10 +36,16 @@ for (const seg of SEGS) {
   for (let k = 0; k < n; k++) UNIT.push(bez(seg, k / n));
 }
 
-// VIEWS[True] (the side view, M1s) = (tilt 0.74, perspective 0.42, view rotation -35)
-const TILT = 0.74;
-const KK = 0.42;
-const VIEW = -35;
+// gen_mark.py's VIEWS: the side view (M1s, the app's mark) and the mild front view (M1, the first mark,
+// still used for the demo's sprouting calendulas).
+export type MarkView = 'side' | 'front';
+const VIEWS: Record<MarkView, { tilt: number; kk: number; view: number }> = {
+  side: { tilt: 0.74, kk: 0.42, view: -35 }, // VIEWS[True]
+  front: { tilt: 0.9, kk: 0.14, view: 0 }, // VIEWS['mild']
+};
+let TILT = VIEWS.side.tilt;
+let KK = VIEWS.side.kk;
+let VIEW = VIEWS.side.view;
 
 function rot2(p: P, deg: number): P {
   const r = (deg * Math.PI) / 180;
@@ -114,7 +120,8 @@ export interface MarkGeometry {
   gradient: { cx: number; cy: number; r: number; transform: string };
 }
 
-export function markGeometry(): MarkGeometry {
+export function markGeometry(view: MarkView = 'side'): MarkGeometry {
+  ({ tilt: TILT, kk: KK, view: VIEW } = VIEWS[view]);
   const shapes = design();
   const { T, sc } = fit(shapes);
   const c = T(project(0, 0, 0));
@@ -130,7 +137,8 @@ export function markGeometry(): MarkGeometry {
   }
   const round1 = (v: number) => Number(f(v));
   const cx = round1(c[0]), cy = round1(c[1]);
-  const transform = `translate(${cx} ${cy}) rotate(${VIEW}) scale(1 ${TILT}) translate(${-cx} ${-cy})`;
+  // The front view (M1) had a plain round gradient.
+  const transform = view === 'front' ? '' : `translate(${cx} ${cy}) rotate(${VIEW}) scale(1 ${TILT}) translate(${-cx} ${-cy})`;
   return { petals, half, halfEdge, centre, gradient: { cx, cy, r: round1(46 * sc), transform } };
 }
 

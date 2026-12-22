@@ -47,12 +47,12 @@ function RepoLink({ href, children }: { href: string | null; children: Component
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="external-link" size={12} class="setup-ext" /></a>;
 }
 
-/** The two helpers by name, always with their icon (Em: "always add the icons when it's mentioned"). */
-function Feat({ kind }: { kind: 'travel' | 'invites' }) {
+/** A helper's name with its icon in front (Em: "always add the icons when it's mentioned"), in Em's words. */
+function Feat({ kind, children }: { kind: 'travel' | 'invites'; children: ComponentChildren }) {
   return (
     <span class="feat">
       <Icon name={kind === 'travel' ? 'tram' : 'river'} size={14} />
-      {kind === 'travel' ? 'Travel Blocks' : 'Event Invites'}
+      {children}
     </span>
   );
 }
@@ -102,7 +102,7 @@ function CopyPrompt() {
   );
 }
 
-function Setup({ standalone = false }: { standalone?: boolean; params?: Record<string, string> }) {
+function Setup(_: { standalone?: boolean; params?: Record<string, string> }) {
   useEffect(() => { requestAnimationFrame(() => scrollToSection()); }, []);
   return (
     <>
@@ -118,18 +118,12 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
             <p class="setup-lead">Sow your own!</p>
             <p>Calendula will bloom in your Cloudflare and Google account.</p>
             <p>
-              <Feat kind="travel" /> needs only those two. If you also want the calendar cleanup, <Feat kind="invites" />,
-              you need a second Google account<span class="fn">*</span>.
+              The <Feat kind="travel">travel blocks</Feat> automation requires only those two, if you (also) want the
+              calendar cleanup (the <Feat kind="invites">invites</Feat> automation), a second Google account is required.
             </p>
             <p>
-              {standalone ? 'This Calendula belongs to one person; yours would be your own. ' : ''}
-              Your Calendula is a fork of the <RepoLink href={REPO_URL}>GitHub project</RepoLink> and has no account with
-              anyone else: everything stays between you and your Cloudflare and Google accounts.
-            </p>
-            <p class="setup-note">
-              <span class="fn">*</span>Have a paid Google Workspace? There, a “robot” account (a Google Cloud service
-              account) could do the sending in place of a second account. Calendula doesn’t do that yet, so for now it’s
-              a second ordinary account.
+              Your Calendula is a fork of the <RepoLink href={REPO_URL}>GitHub project</RepoLink> and does not have its own
+              account, everything stays between you and your Cloudflare and Google accounts.
             </p>
           </section>
 
@@ -138,21 +132,17 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
               <dt>Google account(s)</dt>
               <dd>
                 <ul class="setup-sub">
-                  <li>Your <strong>main</strong> account holds your calendar.</li>
-                  <li>For <Feat kind="travel" />, one Google account is enough.</li>
+                  <li>Your main account holds your calendar</li>
+                  <li>For the <Feat kind="travel"><strong>Travel Blocks</strong></Feat> 1 Google account is enough.</li>
                   <li>
-                    For <Feat kind="invites" />, a second account is needed: it subscribes to those calendars and holds
-                    your <Aside label="recurring, optional events" inline>e.g. a weekly bar night or a monthly book club</Aside>.{' '}
-                    <Aside label="Why a second account?">
+                    For the <Feat kind="invites"><strong>Event Invites</strong></Feat> a second account is needed, which
+                    subscribes to those calendars and holds your <Aside label="recurring, optional events" inline>e.g. weekly
+                    bar night or monthly book club</Aside>. <Aside label="Why a second account?">
                       Google doesn’t send you invitations from yourself. An old Google account you’re moving away from, your
-                      spam Gmail or a fresh one made for this all work.
+                      spam Gmail or a fresh one for this all work
                     </Aside>
                   </li>
                   <li>A work or own-domain account (Google Workspace) works as either one, if its admin lets it sign in to apps Google hasn’t verified.</li>
-                  <li>
-                    With a paid Workspace, a “robot” account (a Google Cloud service account) could be the sender instead;
-                    Calendula doesn’t support that yet.
-                  </li>
                 </ul>
               </dd>
               <dt>Cloudflare</dt>
@@ -162,8 +152,8 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 <ul class="setup-sub">
                   <li>A project to connect to.</li>
                   <li>
-                    For <Feat kind="travel" /> also billing, which means a payment card: Google Maps needs it for travel
-                    times. <Aside label="Costs?">
+                    For the <Feat kind="travel"><strong>Travel Blocks</strong></Feat> also billing, which means a payment
+                    card: Google Maps needs it for travel times. <Aside label="Costs?">
                       Google Maps includes a free allowance each month, about 10,000 lookups per service; one calendar
                       uses a few hundred, around a thousand with Fastest. A budget alert in Google Cloud Billing, set to a
                       small amount like €1, warns you if that ever changes. It warns, it doesn’t stop charges.{' '}
@@ -174,7 +164,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
               </dd>
               <dt>A computer</dt>
               <dd>With Node.js 20 or newer, and <RepoLink href={REPO_URL}>the code</RepoLink>.</dd>
-              <dt class="is-optional">Optional: your own domain</dt>
+              <dt class="is-optional">Optional: Your own domain</dt>
               <dd class="is-optional">
                 For an address like <span class="help-example">calendula.example.com</span>, if the domain is on the same
                 Cloudflare account. Without one, Calendula lives at a <span class="help-example">workers.dev</span> address.
@@ -186,9 +176,9 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
 
           <Section id="one">
             <dl class="help-defs">
-              <dt><Feat kind="travel" /> only</dt>
+              <dt><Feat kind="travel">Travel Blocks</Feat> only.</dt>
               <dd>Your main Google account is enough: skip the sender (step 8) and adding it to your contacts (step 9).</dd>
-              <dt><Feat kind="invites" /> only</dt>
+              <dt><Feat kind="invites">Calendar Invites</Feat> only.</dt>
               <dd>
                 No Maps key and no payment card: turn on only the Google Calendar API, skip steps 5 and 10, and switch
                 travel blocks off in <AppLink to="/travel">Travel</AppLink>.
@@ -226,7 +216,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
             <h3>Only you can</h3>
             <ul>
               <li>Create the accounts and the Google Cloud project</li>
-              <li>If you’re not signed in: type passwords, passkeys and sign-in codes</li>
+              <li>If you’re not logged in: Type passwords, passkeys and sign-in codes</li>
               <li>Accept terms and enter payment details</li>
               <li>Get past Google’s warning when you sign in (<a href="#unverified">below</a>)</li>
               <li>Decide which calendars Calendula follows</li>
@@ -255,8 +245,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 address <Kw>https://&lt;your address&gt;/auth/google/callback</Kw>.
               </li>
               <li>
-                <strong>Maps key</strong> <Feat kind="travel" />. An API key, restricted to the Geocoding API and the Routes
-                API only.
+                <strong>Maps key.</strong> An API key, restricted to the Geocoding API and the Routes API only.
               </li>
               <li>
                 <strong>Build and deploy.</strong> Set your address in <Kw>wrangler.toml</Kw>, set the secrets (the
@@ -269,7 +258,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 in <AppLink to="/settings">Settings › Google accounts</AppLink>.
               </li>
               <li>
-                <strong>Connect the sender</strong> <Feat kind="invites" />. First lower the pace
+                <strong>Connect the sender.</strong> First lower the pace
                 in <AppLink to="/settings/advanced">Settings › Advanced</AppLink> to a few an hour: Calendula adds every
                 calendar the sender subscribes to. Then choose Connect for the sender in <AppLink to="/settings">Settings ›
                 Google accounts</AppLink> and pick it in Google’s account chooser. Delete the calendars you don’t want
@@ -281,7 +270,7 @@ function Setup({ standalone = false }: { standalone?: boolean; params?: Record<s
                 its invitations land in your calendar.
               </li>
               <li>
-                <strong>Home address</strong> <Feat kind="travel" /> in <AppLink to="/travel">Travel › Home and calendars</AppLink>, for travel blocks. It’s
+                <strong>Home address</strong> in <AppLink to="/travel">Travel › Home and calendars</AppLink>, for <Feat kind="travel">travel blocks</Feat>. It’s
                 stored encrypted.
               </li>
               <li>

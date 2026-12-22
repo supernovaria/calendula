@@ -162,7 +162,8 @@
 
 /* ---- Fields ---- */
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-label { font-size: var(--fs-meta); color: var(--dim); font-weight: 500; }
+/* Labels that head a control or a group: body size, semibold, in a dimmed accent (never smaller or greyer than body text). */
+.field-label { font-size: var(--fs-base); color: var(--heading-ink); font-weight: 600; }
 .text-input, .select select, .num-input {
   height: 32px; padding: 0 10px; border-radius: var(--r-control);
   border: var(--hair) solid var(--line); background: var(--surface); color: var(--text);

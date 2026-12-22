@@ -3,6 +3,7 @@
  * device): kinds, the leave-time threshold, quiet hours, and a test with the push
  * service's answer in place.
  */
+import { demo } from '../../lib/demo';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../../api/client';
 import type * as T from '../../api/types';
@@ -22,7 +23,15 @@ export function NotificationsCard() {
   const settings = useResource(() => api.notifications());
   return (
     <Card title="Notifications" class="settings-card">
-      <ThisDevice />
+      {/* The demo can't reach a push service: it says so instead of offering switches that do nothing. */}
+      {demo ? (
+        <div class="set-row">
+          <div class="set-text">
+            <span class="set-label">Alerts on your devices</span>
+            <span class="meta">In your own Calendula, alerts reach your phone and computer. The demo can’t send any.</span>
+          </div>
+        </div>
+      ) : <ThisDevice />}
       {settings.loading ? (
         [0, 1, 2, 3].map((i) => <div class="set-row" key={i}><div class="set-text"><Skeleton w="md" /><Skeleton w="lg" /></div><Skeleton w="xs" h="row" /></div>)
       ) : settings.error && !settings.data ? (
@@ -194,7 +203,8 @@ function WhatToSend({ data, onSaved }: { data: T.NotificationSettings; onSaved: 
   return (
     <>
       <div class="set-subhead">Sent to every device with alerts on</div>
-      {kinds.map((k) => {
+      {/* A kind nothing sends yet stays out of the demo, which shows only what works. */}
+      {kinds.filter((k) => !(demo && NOTIFICATION_KIND_UNSENT.includes(k))).map((k) => {
         const unsent = NOTIFICATION_KIND_UNSENT.includes(k);
         return (
           <div class="set-row" key={k}>

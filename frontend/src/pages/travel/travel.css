@@ -235,7 +235,7 @@ p.travel-summary { margin: -8px 4px 0; }
 .help-section { padding: 14px 24px 16px; scroll-margin-top: 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
 .help-section + .help-section { border-top: var(--hair) solid var(--line); }
 .help-section h2 { font-size: var(--fs-value); font-weight: 650; }
-.help-section h3 { font-size: var(--fs-control); font-weight: 600; color: var(--dim); margin-bottom: 4px; }
+.help-section h3 { font-size: var(--fs-base); font-weight: 600; color: var(--heading-ink); margin-bottom: 4px; }
 .help-anchor { color: inherit; }
 .help-anchor:hover { text-decoration: none; }
 .help-anchor:hover::after { content: ' #'; color: var(--faint); font-weight: 500; }

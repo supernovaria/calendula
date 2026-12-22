@@ -90,12 +90,12 @@ export function buildState(scenario: string, now: () => number = Date.now): Mock
   const lastCheck = at(t, 0, 14, 5) <= t ? at(t, 0, 14, 5) : t - 3 * MIN;
   const connections: MockState['connections'] = [
     {
-      role: 'main', connected: true, email: 'main.account@example.com',
+      role: 'main', connected: true, email: 'your.name@gmail.com',
       status: problems ? 'needs_reconnect' : 'ok', last_error_code: problems ? 'token_revoked' : null,
       connected_at: t - 40 * DAY, pending: null, last_checked_at: lastCheck,
     },
     {
-      role: 'sender', connected: !empty, email: empty ? null : 'events.sender@example.com',
+      role: 'sender', connected: !empty, email: empty ? null : 'your.events@gmail.com',
       status: empty ? 'not_connected' : 'ok', last_error_code: null,
       connected_at: empty ? null : t - 40 * DAY, pending: null, last_checked_at: empty ? null : lastCheck - 2 * MIN,
     },
@@ -158,7 +158,7 @@ export function buildState(scenario: string, now: () => number = Date.now): Mock
 
   return {
     now,
-    me: { account: { email: 'you@example.com' }, session_id: 'ses_current' },
+    me: { account: { email: 'your.name@gmail.com' }, session_id: 'ses_current' },
     connections,
     errors: problems ? 1 : 0,
     needsYou,
@@ -174,7 +174,7 @@ export function buildState(scenario: string, now: () => number = Date.now): Mock
       { calendar_id: 'optional@group.calendar.google.com', name: 'Optional', color: '#cca6ac', access_role: 'owner', is_optional: true },
     ],
     mainCalendars: [
-      { id: 'primary', name: 'you@example.com', primary: true },
+      { id: 'primary', name: 'your.name@gmail.com', primary: true },
       { id: 'work@group.calendar.google.com', name: 'Work', primary: false },
       { id: 'sport@group.calendar.google.com', name: 'Sport', primary: false },
     ],
@@ -184,7 +184,7 @@ export function buildState(scenario: string, now: () => number = Date.now): Mock
       colour: { value: '#7986cb', status: 'applied' }, maybe_colour: { value: null, status: null },
       return_home_window_minutes: 120, min_home_minutes: 30, home_worth_ratio: 1.5, same_place_radius_m: 150, min_trip_minutes: 5,
       trip_buffers: { ...DEFAULT_TRIP_BUFFERS }, trip_buffer_block: true, trip_arrival_hours: 12, trip_pair_days: 21, trip_emoji: TRIP_EMOJI,
-      travel_mode: 'fastest', walk_slack_minutes: 10, mode_emoji: MODE_EMOJI,
+      travel_mode: 'transit', walk_slack_minutes: 10, mode_emoji: MODE_EMOJI,
       calendars: ['primary'], problems: empty ? ['home_missing'] : [], last_run_at: t - 50 * MIN, upcoming_blocks: empty ? 0 : 9, pending: null,
     },
     upcoming: empty ? [] : buildUpcoming(t),

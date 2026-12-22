@@ -19,32 +19,34 @@
 }
 
 /* The sweep: the messy calendar first, then an accent bar runs left to right and leaves the tidy one
-   behind it, small calendulas sprouting where the clutter was. --yc-sweep sets the pace. */
-.yc-stage { --yc-sweep: 1.8s; position: relative; }
+   behind it, calendulas sprouting around the calendar as it passes; back again right to left.
+   --yc-sweep sets the pace. */
+.yc-stage { --yc-sweep: .75s; --yc-ease: cubic-bezier(.45, 0, .25, 1); position: relative; }
 .yc-reveal { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); }
 .yc-bar {
   position: absolute; top: 0; bottom: 0; left: 0; width: 3px; margin-left: -1.5px; border-radius: 2px;
   background: var(--fill); box-shadow: 0 0 12px color-mix(in srgb, var(--fill) 50%, transparent); opacity: 0; pointer-events: none;
 }
-.yc-sprout { position: absolute; transform: translate(-50%, -50%) scale(0); pointer-events: none; --mark-sep: var(--surface); }
-/* Where an event that Calendula keeps out used to be (columns at 1/6, 1/2, 5/6 of the width). */
-.yc-sprout.s1 { left: 30%; top: 78%; --at: .3; }
-.yc-sprout.s2 { left: 52%; top: 40%; --at: .52; }
-.yc-sprout.s3 { left: 62%; top: 22%; --at: .62; }
-.yc-sprout.s4 { left: 86%; top: 20%; --at: .86; }
+.yc-sprout { position: absolute; transform: translate(-50%, -50%) scale(0); pointer-events: none; --mark-sep: var(--bg); }
+/* Around the calendar, not on it: two small ones on the left edge, the larger one at the bottom right. */
+.yc-sprout.s1 { left: 0; top: -4px; --at: 0; }
+.yc-sprout.s2 { left: -6px; top: 60%; --at: .05; }
+.yc-sprout.s3 { left: 100%; top: 100%; --at: .95; }
 
-.yc-stage.is-with .yc-reveal { animation: yc-reveal var(--yc-sweep) cubic-bezier(.45, 0, .25, 1) forwards; }
-.yc-stage.is-with .yc-bar { animation: yc-bar var(--yc-sweep) cubic-bezier(.45, 0, .25, 1) forwards; }
-.yc-stage.is-with .yc-sprout { animation: yc-sprout .5s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--yc-sweep) * var(--at)); }
+.yc-stage.is-with .yc-reveal { clip-path: inset(0 0 0 0); animation: yc-reveal var(--yc-sweep) var(--yc-ease); }
+.yc-stage.is-with .yc-bar { animation: yc-bar var(--yc-sweep) var(--yc-ease); }
+.yc-stage.is-with .yc-sprout { transform: translate(-50%, -50%) scale(1); animation: yc-sprout .45s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--yc-sweep) * var(--at)); }
+.yc-stage.is-back .yc-reveal { animation: yc-hide var(--yc-sweep) var(--yc-ease); }
+.yc-stage.is-back .yc-bar { animation: yc-bar-back var(--yc-sweep) var(--yc-ease); }
+.yc-stage.is-back .yc-sprout { animation: yc-wilt .3s ease-in backwards; animation-delay: calc(var(--yc-sweep) * (1 - var(--at)) * .8); }
 
 @keyframes yc-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes yc-bar {
-  0% { left: 0; opacity: 1; }
-  90% { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
+@keyframes yc-hide { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes yc-bar { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes yc-bar-back { 0% { left: 100%; opacity: 1; } 85% { opacity: 1; } 100% { left: 0; opacity: 0; } }
 @keyframes yc-sprout { from { transform: translate(-50%, -50%) scale(0) rotate(-40deg); } to { transform: translate(-50%, -50%) scale(1) rotate(0); } }
+@keyframes yc-wilt { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .yc-stage.is-with .yc-reveal, .yc-stage.is-with .yc-bar, .yc-stage.is-with .yc-sprout { animation-duration: 1ms; animation-delay: 0s; }
+  .yc-stage .yc-reveal, .yc-stage .yc-bar, .yc-stage .yc-sprout { animation: none !important; }
 }

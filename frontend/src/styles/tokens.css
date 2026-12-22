@@ -1,6 +1,8 @@
 /* Design tokens (docs/UI-DESIGN.md section 3). Accent tokens per theme: themes.generated.css. */
 :root,
 [data-mode="light"] {
+  /* Small headings and control labels: the accent, dimmed toward the text colour. */
+  --heading-ink: color-mix(in srgb, var(--ink) 70%, var(--text));
   color-scheme: light;
   --bg: #f6f6f7;
   --surface: #ffffff;

@@ -11,6 +11,7 @@ import { api } from '../../api/client';
 import type * as T from '../../api/types';
 import { Icon } from '../../components/icons';
 import { AppLink, BackLink, PageHeader } from '../../components/Page';
+import { Answer } from '../../components/Gcal';
 import { useResource } from '../../lib/resource';
 import { scrollToSection, type HelpSection } from './helpLink';
 import { CATEGORY_ICON } from './upcoming';
@@ -121,8 +122,8 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
                 <h3>Counted</h3>
                 <ul>
                   <li>Your own events</li>
-                  <li>Invitations you said Yes to</li>
-                  <li>Invitations you said Maybe to, depending on <a href="#maybe">Maybe answers</a></li>
+                  <li>Invitations you said <Answer>Yes</Answer> to</li>
+                  <li>Invitations you said <Answer>Maybe</Answer> to, depending on <a href="#maybe">Maybe answers</a></li>
                 </ul>
               </div>
               <div>
@@ -244,7 +245,7 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
           </Section>
 
           <Section id="maybe">
-            <p>For invitations you answered Maybe, pick one in <AppLink to="/travel">Travel › Rules</AppLink>:</p>
+            <p>For invitations you answered <Answer>Maybe</Answer>, pick one in <AppLink to="/travel">Travel › Rules</AppLink>:</p>
             <dl class="help-defs">
               <dt>Marked <span class="meta">(default)</span></dt>
               <dd>

@@ -2,7 +2,9 @@
  * Rules, the simple layer (UI-SPEC 2.6, 4.2, 4.3): buffer before events and before trips, travel blocks for
  * Maybe answers, and the colour of the Travel calendars with a light/dark preview.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
+import { Answer } from '../../components/Gcal';
 import type * as T from '../../api/types';
 import { Icon } from '../../components/icons';
 import { Button, Card, PendingNote, Segmented, Slider, Switch, Tooltip } from '../../components/ui';
@@ -13,8 +15,8 @@ import { HelpQ, type HelpSection } from './helpLink';
 import type { TravelState } from './state';
 import { CATEGORY_ICON, MODE_EMOJI } from './upcoming';
 
-const MAYBE_MODES: Array<{ value: T.MaybeMode; label: string; text: string }> = [
-  { value: 'off', label: 'Off', text: 'No travel block for events you answered Maybe.' },
+const MAYBE_MODES: Array<{ value: T.MaybeMode; label: string; text: ComponentChildren }> = [
+  { value: 'off', label: 'Off', text: <>No travel block for events you answered <Answer>Maybe</Answer>.</> },
   { value: 'same_as_yes', label: 'Same as Yes', text: 'Maybe events get the same travel block as events you’re going to.' },
   { value: 'marked', label: 'Marked', text: 'A travel block shown as free, its title starting with “Maybe · ”, so it doesn’t make you look busy.' },
 ];
@@ -163,7 +165,7 @@ export function HintQ({ error, hint, section }: { error?: string; hint: string; 
   );
 }
 
-export function FieldMsg({ error, hint, tall }: { error?: string; hint: string; tall?: boolean }) {
+export function FieldMsg({ error, hint, tall }: { error?: string; hint: ComponentChildren; tall?: boolean }) {
   return <span class={`field-msg${error ? ' is-error' : ''}${tall ? ' is-tall' : ''}`}>{error ?? hint}</span>;
 }
 
