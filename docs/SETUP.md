@@ -122,7 +122,7 @@ Open `https://<your-worker>` and choose **Sign in**, with your main account. The
 accounts**, choose **Connect** for the main account, which gives Calendula access to its calendars.
 
 Google will show **"Google hasn't verified this app"**. That's expected: you built this app yourself and it isn't
-verified for the public. Choose **Advanced → Go to … (unsafe)**, then tick every permission box.
+verified for the public. Choose **Go to … (unsafe)** (on some screens it's under **Advanced**), then tick every permission box.
 
 ### 8. Connect the sender account, then review its calendars
 

@@ -76,7 +76,7 @@ Google Cloud console:
 Calendula, at `https://<your-worker>`:
 
 - [ ] Sign in: choose **Sign in** on the landing page, as `<main>`. On "Google hasn't verified this app", choose
-  **Advanced → Go to … (unsafe)**: expected for a self-hosted app. Tick every permission box.
+  **Go to … (unsafe)** (on some screens under **Advanced**): expected for a self-hosted app. Tick every permission box.
 - [ ] Connect main: **Settings › Google accounts › Connect** for the main account.
 - [ ] Lower the pace before connecting the sender: **Settings › Advanced › Pace**, to about 3 an hour.
 - [ ] Connect sender: still signed in as `<main>`, **Connect** for the sender, and pick `<sender>` in Google's
