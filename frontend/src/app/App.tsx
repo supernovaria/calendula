@@ -70,11 +70,11 @@ export function App() {
       <main class="main">
         {setup || calendar ? (
           <div class="subpage" key={p}>
-            <div class="content">{setup ? <Setup /> : <YourCalendar />}</div>
+            <div class="content">{setup ? <Setup /> : <><YourCalendar /><GrowFooter /></>}</div>
           </div>
         ) : sub ? (
           <div class="subpage" key={p}>
-            <div class="content"><sub.def.component params={sub.params} /></div>
+            <div class="content"><sub.def.component params={sub.params} />{demo && <GrowFooter />}</div>
           </div>
         ) : (
           <Stack />
@@ -154,9 +154,22 @@ function Stack() {
     <div class="stack" ref={scroller}>
       {PAGES.map((def) => (
         <section class="page" id={`page-${def.id}`} data-page={def.id} key={def.id} aria-label={def.title}>
-          <div class="content"><def.component /></div>
+          <div class="content"><def.component />{demo && <GrowFooter />}</div>
         </section>
       ))}
+    </div>
+  );
+}
+
+// ---- Grow your own, at the end of every demo page (the phone's tab bar has no room for it) ----
+
+function GrowFooter() {
+  return (
+    <div class="grow-footer">
+      <a href={hrefFor(SETUP_PATH)} class="grow-footer-link" onClick={(e) => goPath(e, SETUP_PATH)}>
+        <GrowIcon size={20} />
+        Grow your own Calendula
+      </a>
     </div>
   );
 }

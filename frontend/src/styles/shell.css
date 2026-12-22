@@ -34,6 +34,9 @@
 /* Grow your own (demo only): the packet's flower and the label in the accent, resting too. */
 .menu-setup { color: var(--ink); }
 .grow-icon { position: relative; display: inline-flex; flex: none; }
+.grow-footer { display: flex; justify-content: center; padding: 40px 0 28px; }
+.grow-footer-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: var(--fs-base); font-weight: 500; }
+.grow-footer-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .grow-icon .icon { color: var(--dim); }
 .menu-setup.is-on .grow-icon .icon { color: var(--ink); }
 /* The mark sits on the packet's front, below its fold line. */
