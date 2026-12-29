@@ -12,9 +12,10 @@ import { GrowIcon } from '../components/GrowIcon';
 import { IconButton, Keys } from '../components/ui';
 import { UndoSnackbar } from '../components/Snackbar';
 import { MOCK_AVAILABLE, mockScenario } from '../api/client';
+import { cx } from '../lib/cx';
 import { demo } from '../lib/demo';
 import { Setup, SETUP_PATH } from '../pages/setup/Setup';
-import { CALENDAR_PATH, YourCalendar } from '../pages/calendar/YourCalendar';
+import { COMPARE_PATH, COMPARE_TITLE, YourCalendar } from '../pages/calendar/YourCalendar';
 import { DemoBand } from './DemoBand';
 
 
@@ -31,20 +32,20 @@ function isTyping(e: KeyboardEvent): boolean {
 
 export function App() {
   const p = path.value;
-  // /setup stands outside the four pages: the demo's menu has it, and it's read signed out too.
+  // /setup stands outside the pages of the stack: the demo's menu has it, and it's read signed out too.
   const setup = p === SETUP_PATH;
-  // The demo opens on "Your calendar": what Calendula puts into Google Calendar.
-  const calendar = demo && p === CALENDAR_PATH;
-  // The real calendar: outside the stack, it fills the window (pages/calendar-editor).
-  const editor = !demo && (p === CALENDAR.path || p.startsWith(`${CALENDAR.path}/`));
-  const sub = setup || calendar || editor || isStackPath(PAGES, p) ? null : matchSubPage(SUBPAGES, p);
-  const selected = setup ? 'setup' : calendar || editor ? 'calendar' : sub ? sub.def.parent : activePage.value;
+  // The demo opens on what Calendula puts into Google Calendar, with and without it.
+  const compare = demo && p === COMPARE_PATH;
+  // The calendar: outside the stack, it fills the window (pages/calendar-editor).
+  const calendar = p === CALENDAR.path || p.startsWith(`${CALENDAR.path}/`);
+  const sub = setup || compare || calendar || isStackPath(PAGES, p) ? null : matchSubPage(SUBPAGES, p);
+  const selected = setup ? 'setup' : compare ? 'compare' : calendar ? 'calendar' : sub ? sub.def.parent : activePage.value;
 
   // Unknown paths fall back to the Overview.
   useEffect(() => {
-    if (!setup && !calendar && !editor && !sub && !isStackPath(PAGES, p)) navigate(PAGES[0]!.path, { replace: true });
-    if (p === '/') navigate(demo ? CALENDAR_PATH : PAGES[0]!.path, { replace: true });
-  }, [p, sub, setup, calendar, editor]);
+    if (!setup && !compare && !calendar && !sub && !isStackPath(PAGES, p)) navigate(PAGES[0]!.path, { replace: true });
+    if (p === '/') navigate(demo ? COMPARE_PATH : PAGES[0]!.path, { replace: true });
+  }, [p, sub, setup, compare, calendar]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -70,7 +71,7 @@ export function App() {
     <div class="shell">
       <DesktopNav selected={selected} />
       <main class="main">
-        {editor ? <CALENDAR.component /> : setup || calendar ? (
+        {calendar ? <CALENDAR.component /> : setup || compare ? (
           <div class="subpage" key={p}>
             <div class="content">{setup ? <Setup /> : <><YourCalendar /><GrowFooter /></>}</div>
           </div>
@@ -112,13 +113,19 @@ function Stack() {
     first.current = false;
     activePage.value = target;
     programmatic.current = target;
-    el.scrollTo({ top: section.offsetTop, behavior: smooth ? 'smooth' : 'instant' });
+    // Where the page snaps to: below the room around the line.
+    const goal = () => section.offsetTop - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0);
+    const top = goal();
+    el.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
     let t: ReturnType<typeof setTimeout> | undefined;
     let raf = 0;
     const done = () => {
       clearTimeout(t);
       el.removeEventListener('scrollend', done);
-      if (programmatic.current === target) programmatic.current = null;
+      if (programmatic.current !== target) return;
+      programmatic.current = null;
+      // Something above it finished loading on the way there: go the rest.
+      if (goal() !== top && Math.abs(el.scrollTop - top) < 2) el.scrollTo({ top: goal(), behavior: 'instant' });
     };
     if (smooth) {
       t = setTimeout(done, 900);
@@ -169,7 +176,7 @@ function GrowFooter() {
   return (
     <div class="grow-footer">
       <a href={hrefFor(SETUP_PATH)} class="grow-footer-link" onClick={(e) => goPath(e, SETUP_PATH)}>
-        <GrowIcon size={20} />
+        <GrowIcon size={32} />
         Grow your own Calendula
       </a>
     </div>
@@ -201,16 +208,16 @@ function DesktopNav({ selected }: { selected: string }) {
         <Keys keys="Ctrl K" />
       </button>
       {demo && (
-        <a href={hrefFor(CALENDAR_PATH)} class={selected === 'calendar' ? 'menu-item is-on' : 'menu-item'}
-          aria-current={selected === 'calendar' ? 'page' : undefined} onClick={(e) => goPath(e, CALENDAR_PATH)}>
-          <Icon name="calendar" size={17} strong={selected === 'calendar'} />
-          <span class="menu-label">Your calendar</span>
+        <a href={hrefFor(COMPARE_PATH)} class={selected === 'compare' ? 'menu-item is-on' : 'menu-item'}
+          aria-current={selected === 'compare' ? 'page' : undefined} onClick={(e) => goPath(e, COMPARE_PATH)}>
+          <Icon name="before-after" size={17} strong={selected === 'compare'} />
+          <span class="menu-label">{COMPARE_TITLE}</span>
         </a>
       )}
       {MENU.map((def) => {
         const on = def.id === selected;
         return (
-          <a key={def.id} href={hrefFor(def.path)} class={on ? 'menu-item is-on' : 'menu-item'} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
+          <a key={def.id} href={hrefFor(def.path)} class={cx('menu-item', on && 'is-on', def === CALENDAR && 'is-apart')} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
             <Icon name={def.icon} size={17} strong={on} />
             <span class="menu-label">{def.title}</span>
             <span class="menu-key">{def.key}</span>
@@ -221,7 +228,7 @@ function DesktopNav({ selected }: { selected: string }) {
       {demo && (
         <a href={hrefFor(SETUP_PATH)} class={selected === 'setup' ? 'menu-item menu-setup is-on' : 'menu-item menu-setup'}
           aria-current={selected === 'setup' ? 'page' : undefined} onClick={(e) => goPath(e, SETUP_PATH)}>
-          <GrowIcon strong={selected === 'setup'} />
+          <GrowIcon size={28} strong={selected === 'setup'} />
           <span class="menu-label">Grow your own</span>
         </a>
       )}
@@ -234,10 +241,10 @@ function TabBar({ selected }: { selected: string }) {
   return (
     <nav class="tabbar" aria-label="Pages">
       {demo && (
-        <a href={hrefFor(CALENDAR_PATH)} class={selected === 'calendar' ? 'tab is-on' : 'tab'}
-          aria-current={selected === 'calendar' ? 'page' : undefined} onClick={(e) => goPath(e, CALENDAR_PATH)}>
-          <span class="tab-icon"><Icon name="calendar" size={20} strong={selected === 'calendar'} /></span>
-          Calendar
+        <a href={hrefFor(COMPARE_PATH)} class={selected === 'compare' ? 'tab is-on' : 'tab'}
+          aria-current={selected === 'compare' ? 'page' : undefined} onClick={(e) => goPath(e, COMPARE_PATH)}>
+          <span class="tab-icon"><Icon name="before-after" size={20} strong={selected === 'compare'} /></span>
+          Before/after
         </a>
       )}
       {MENU.map((def) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLANK, dateOf, dayFromIso, dayOf, isoDay, matches, minuteOf, missing, msOf, plainText, readDay, readLength, readReminder, readTime, movedId, fromWire, tripOf, weekday, wireTime, withTrip, type Ev,
+  BLANK, dateOf, dayFromIso, dayOf, isoDay, matches, minuteOf, missing, msOf, plainText, readDay, readLength, readReminder, readTime, routeLink, movedId, fromWire, tripOf, weekday, wireTime, withTrip, type Ev,
 } from './model';
 import { look, tipFor } from './suggest';
 import { THEME_IDS, THEMES, NEUTRALS } from '../../theme/themes';
@@ -106,5 +106,14 @@ describe('the warning colour', () => {
     const [a, b] = [hexToOklch(m === 'light' ? theme.light.ink : theme.dark.fill), hexToOklch(warn)];
     const d = Math.abs(a.h - b.h);
     if (a.c > 0.04) expect(Math.min(d, 360 - d)).toBeGreaterThanOrEqual(40); // greys differ by having no hue
+  });
+});
+
+describe('Google Maps links', () => {
+  it('asks to be there by the clock time, and leaves out what is unknown', () => {
+    const day = dayFromIso('2027-01-06');
+    expect(routeLink('Old mill 1', 'Garden, Berlin', 'transit', { day, minute: 18 * 60 + 55 }))
+      .toBe(`https://www.google.com/maps/dir/Old%20mill%201/Garden%2C%20Berlin/data=!4m6!4m5!2m3!6e1!7e2!8j${Date.UTC(2027, 0, 6, 18, 55) / 1000}!3e3`);
+    expect(routeLink('', 'Garden', 'bicycle', null)).toBe('https://www.google.com/maps/dir//Garden/data=!4m2!4m1!3e1');
   });
 });

@@ -10,7 +10,7 @@ import { cx } from '../../lib/cx';
 import { errorText } from '../../wording';
 import { calendarColour, colourName, EVENT_COLOURS, inkOn } from './colours';
 import {
-  dayFromIso, dayText, editable, isAway, isoDay, KINDS, length, missing, plural, readMinutes, readReminder, remMinutes, remText, tripOf, TRIP_NAME, type Ev, type Kind, type Label,
+  dayFromIso, dayText, editable, endDay, isAway, isoDay, KINDS, length, missing, plural, readMinutes, readReminder, remMinutes, remText, tripOf, TRIP_NAME, type Ev, type Kind, type Label,
 } from './model';
 import * as store from './store';
 import { S, type Field } from './store';
@@ -27,7 +27,7 @@ function Row({ label, field, need, children }: { label: string; field?: Field; n
   );
 }
 
-function Seg<V extends string>({ options, value, onPick, label, disabled }: {
+export function Seg<V extends string>({ options, value, onPick, label, disabled }: {
   options: Array<[V, string, string?]>; value: V | null; onPick: (v: V) => void; label: string; disabled?: boolean;
 }) {
   return (
@@ -73,12 +73,12 @@ function Input({ f, placeholder = '', label, disabled, area }: { f: Field; place
 }
 
 /** A date as text ("fri", "+2", "8 jan"), with the small calendar behind its icon for dates further off. */
-function DateInput({ f, label, disabled, e }: { f: 'day' | 'eday' | 'dend'; label: string; disabled: boolean; e: Ev }) {
+function DateInput({ f, label, disabled, e, quiet }: { f: 'day' | 'eday' | 'dend'; label: string; disabled: boolean; e: Ev; quiet?: boolean }) {
   store.tick.value;
   const native = useRef<HTMLInputElement>(null);
   const now = f === 'day' ? e.day : f === 'dend' ? e.day + e.days - 1 : e.day + Math.floor((e.start + e.len) / 1440);
   return (
-    <div class="cw-date">
+    <div class={cx('cw-date', quiet && 'is-quiet')}>
       <Input f={f} label={label} disabled={disabled} placeholder="Date" />
       {!disabled && (
         <>
@@ -163,14 +163,15 @@ export function Panel() {
 }
 
 function Hints() {
+  const swap = S.prefs.swap_drag === true;
   return (
     <div class="cw-hints">
-      <p>Click an event to change it. Drag over empty space to select several.</p>
+      <p>Click an event to change it. {swap ? 'Right-drag' : 'Drag over empty space'} to select several.</p>
       <dl>
         <dt><Keys keys="Ctrl" /> click</dt><dd>add or remove one</dd>
         <dt><Keys keys="Shift" /> click</dt><dd>everything in between</dd>
         <dt>Click a title or place</dt><dd>type straight away</dd>
-        <dt>Right-drag</dt><dd>create an event</dd>
+        <dt>{swap ? 'Drag over empty space' : 'Right-drag'}</dt><dd>create an event</dd>
         <dt>Right-click</dt><dd>more, such as a trip or time away</dd>
         <dt><Keys keys="/" /></dt><dd>search</dd>
       </dl>
@@ -272,6 +273,7 @@ function Properties({ es }: { es: Ev[] }) {
           </>
         )}
 
+      <hr />
       {one ? <When e={e} off={off} need={need} plain={!trip && !away} /> : !es.every((x) => x.allday) && (
         <Row label="Time" field="start">
           <div class="cw-three">
@@ -330,6 +332,8 @@ function PlaceRow({ es, off }: { es: Ev[]; off: boolean }) {
 
 function When({ e, off, need, plain }: { e: Ev; off: boolean; need: Set<Label>; plain: boolean }) {
   store.tick.value;
+  // The usual case, ending the day it starts, stays in the background.
+  const same = !need.has('ends') && endDay(e) - 1 <= e.day;
   return (
     <>
       <Row label="Starts" field="day" need={need.has('starts')}>
@@ -337,15 +341,15 @@ function When({ e, off, need, plain }: { e: Ev; off: boolean; need: Set<Label>; 
           : <div class="cw-two"><DateInput f="day" label="Start date" disabled={off} e={e} /><Input f="start" label="Start time" placeholder="Time" disabled={off} /></div>}
       </Row>
       <Row label="Ends" field={e.allday ? 'dend' : 'end'} need={need.has('ends')}>
-        {e.allday ? <DateInput f="dend" label="End date" disabled={off} e={e} />
-          : <div class="cw-two"><DateInput f="eday" label="End date" disabled={off} e={e} /><Input f="end" label="End time" placeholder="Time" disabled={off} /></div>}
+        {e.allday ? <DateInput f="dend" label="End date" disabled={off} e={e} quiet={same} />
+          : <div class="cw-two"><DateInput f="eday" label="End date" disabled={off} e={e} quiet={same} /><Input f="end" label="End time" placeholder="Time" disabled={off} /></div>}
       </Row>
-      {!e.allday && <Row label="Length" field="len" need={need.has('length')}><Input f="len" placeholder="e.g. 2, 2h30 or 45m" disabled={off} /></Row>}
-      {plain && !off && (
-        <Row label="All day">
-          <label class="cw-check"><input type="checkbox" aria-label="All day" checked={e.allday} onChange={() => store.setAllDay(!e.allday)} /></label>
-        </Row>
-      )}
+      <Row label="Length" field={e.allday ? undefined : 'len'} need={need.has('length')}>
+        <div class={cx(plain && !off && 'cw-length')}>
+          {e.allday ? <span class="cw-text">{plural(e.days, 'day')}</span> : <Input f="len" placeholder={plain ? 'e.g. 2h30' : 'e.g. 2, 2h30 or 45m'} disabled={off} />}
+          {plain && !off && <label class="cw-check"><input type="checkbox" checked={e.allday} onChange={() => store.setAllDay(!e.allday)} />All day</label>}
+        </div>
+      </Row>
     </>
   );
 }
@@ -474,7 +478,7 @@ function TravelList() {
       {l.map((e) => {
         const tip = store.tip(e);
         return (
-          <button type="button" class="cw-item" key={e.uid} onClick={() => { S.week = e.day - ((e.day % 7) + 7) % 7; S.anchor = e.uid; store.pick([e.uid]); void store.refresh(); }}>
+          <button type="button" class="cw-item" key={e.uid} onClick={() => { store.showWeek(e.day); S.anchor = e.uid; store.pick([e.uid]); void store.refresh(); }}>
             <b>{e.title}</b><small>{dayText(e.day)}{e.allday && e.days > 1 ? ` – ${dayText(e.day + e.days - 1)}` : ''}{tip ? ` · ${tip.title}` : ''}</small>
           </button>
         );

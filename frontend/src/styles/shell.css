@@ -27,15 +27,18 @@
 }
 .menu-item:hover { color: var(--text); background: var(--hover); text-decoration: none; }
 .menu-item.is-on { background: var(--tint); color: var(--ink); font-weight: 600; }
+/* The calendar stands apart: the pages below the line scroll into each other. */
+.menu-item.is-apart { position: relative; margin-bottom: 17px; }
+.menu-item.is-apart::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -9px; height: 1px; background: var(--line); }
 .menu-label { flex: 1; }
 .menu-key { font-size: var(--fs-tiny); color: var(--faint); font-weight: 400; }
 .menu-item.is-on .menu-key { color: inherit; opacity: .6; }
 .menu-fill { flex: 1; }
 /* Grow your own (demo only): the packet's flower and the label in the accent, resting too. */
-.menu-setup { color: var(--ink); }
+.menu-item.menu-setup { color: var(--ink); font-size: calc(var(--fs-base) + 2pt); padding-left: 4px; gap: 6px; }
 .grow-icon { position: relative; display: inline-flex; flex: none; }
 .grow-footer { display: flex; justify-content: center; padding: 40px 0 28px; }
-.grow-footer-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: var(--fs-base); font-weight: 500; }
+.grow-footer-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: calc(var(--fs-base) + 2pt); font-weight: 500; }
 .grow-footer-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .grow-icon .icon { color: var(--dim); }
 .menu-setup.is-on .grow-icon .icon { color: var(--ink); }
@@ -49,7 +52,10 @@
   scroll-snap-type: y mandatory;
 }
 .page { min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
-.page + .page { border-top: var(--hair) solid var(--line); }
+/* Room around the line between two pages. A page stops below that room, so its heading is always equally high. */
+.page { --page-gap: 40px; }
+.page:not(:last-child) { padding-bottom: var(--page-gap); }
+.page + .page { min-height: calc(100% + var(--page-gap)); padding-top: var(--page-gap); border-top: var(--hair) solid var(--line); scroll-margin-top: calc(-1 * var(--page-gap)); }
 .subpage { height: 100%; overflow-y: auto; }
 .content {
   max-width: calc(var(--content-max) + 56px); margin: 0 auto;
@@ -65,7 +71,7 @@
   border-top: var(--hair) solid var(--line); background: var(--surface);
 }
 .tab {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; white-space: nowrap;
   font-size: var(--fs-tiny); color: var(--dim); text-decoration: none;
 }
 .tab:hover { text-decoration: none; }
@@ -78,6 +84,7 @@
   .desktop-only { display: none !important; }
   .menu { display: none; }
   .tabbar { display: flex; }
+  .demo-root .tab-icon { padding-inline: 12px; } .demo-root .tab { font-size: 10px; }
   .main { height: calc(100% - var(--tabbar-h) - env(safe-area-inset-bottom)); }
   .content { padding: calc(14px + env(safe-area-inset-top)) 14px 20px; }
   .page-head { gap: 10px; padding: 4px 4px 2px; }
@@ -172,7 +179,7 @@
 .landing-card-notes { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); color: var(--faint); line-height: 1.45; }
 .fn { color: var(--ink); font-weight: 600; }
 .landing-card-picture { margin-top: auto; padding-top: 4px; }
-.landing-either { margin: 12px 0 20px; font-size: var(--fs-meta); color: var(--dim); }
+.landing-either { margin: 14px 0 44px; font-size: var(--fs-meta); color: var(--dim); }
 
 .landing-actions { display: flex; gap: 10px; margin-bottom: 18px; }
 .landing-btn { height: 36px; min-width: 130px; padding: 0 16px; }

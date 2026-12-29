@@ -3,8 +3,7 @@
 .rules-card {
   --tr-swatch: 22px;
   --tr-swatch-gap: 6px;
-  --tr-preview-h: 148px;
-  --tr-hour: 34px;
+  --tr-preview-h: 176px;
 }
 
 .travel-summary { font-size: var(--fs-control); }
@@ -117,13 +116,12 @@ p.travel-summary { margin: -8px 4px 0; }
   font-size: 11px; line-height: 1.25;
 }
 .cal-preview.is-dark { --pv-bg: #131314; --pv-text: #c4c7c5; --pv-line: #3c4043; --pv-event: #2d2f31; --pv-event-text: #e3e3e3; }
-.cal-hours { flex: none; width: 24px; display: flex; flex-direction: column; padding-top: 6px; }
-.cal-hours span { height: var(--tr-hour); font-size: 10px; text-align: right; padding-right: 4px; opacity: .7; }
+.cal-hours { position: relative; flex: none; width: 24px; }
+.cal-hours span { position: absolute; right: 4px; font-size: 10px; transform: translateY(-50%); opacity: .7; }
 .cal-col {
   position: relative; flex: 1; border-left: var(--hair) solid var(--pv-line);
-  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--tr-hour) - 1px), var(--pv-line) calc(var(--tr-hour) - 1px) var(--tr-hour));
-  background-position: 0 12px;
 }
+.cal-col > i { position: absolute; left: 0; right: 0; height: 1px; background: var(--pv-line); }
 .cal-block, .cal-event {
   position: absolute; left: 4px; right: 6px; padding: 2px 6px; border-radius: 4px; overflow: hidden;
   display: flex; flex-direction: column;
@@ -131,14 +129,11 @@ p.travel-summary { margin: -8px 4px 0; }
 .cal-block b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-block span { opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-event { background: var(--pv-event); color: var(--pv-event-text); font-weight: 500; border: var(--hair) solid var(--pv-bg); }
-/* 18:00 sits at 12px; one hour = --tr-hour. */
-.blk-yes { top: 15px; height: 21px; background: var(--blk); color: var(--blk-on); }
-.ev-yes { top: 37px; height: 42px; }
-.blk-maybe { top: 92px; height: 21px; background: var(--mb); color: var(--mb-on); }
-.ev-maybe { top: 114px; height: 34px; }
-/* One-line blocks: the time goes after the title. */
-.cal-block { flex-direction: row; gap: 6px; align-items: center; }
-.cal-block span { flex: none; }
+.blk-yes { background: var(--blk); color: var(--blk-on); }
+.blk-maybe { background: var(--mb); color: var(--mb-on); }
+/* One line each, at the top of a tall buffer. */
+.cal-block { padding-block: 0; line-height: 19px; }
+.cal-block b { flex: none; }
 .preview-hint { min-height: 17px; }
 
 /* ---- Advanced ---- */

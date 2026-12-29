@@ -1,5 +1,5 @@
 /**
- * /calendar, "Your calendar": the demo's first page. Calendula's own pages are the control room;
+ * /before-and-after: the demo's first page. Calendula's own pages are the control room;
  * what it's for shows up in Google Calendar. So this page shows a few evenings of Google Calendar
  * as Calendula left them, numbered, each number pointing to the page that controls it, with a
  * switch to the same evenings without Calendula. Demo only (app/App.tsx); a picture, no API.
@@ -12,7 +12,8 @@ import { AppLink, PageHeader } from '../../components/Page';
 import { Segmented } from '../../components/ui';
 import './calendar.css';
 
-export const CALENDAR_PATH = '/calendar';
+export const COMPARE_PATH = '/before-and-after';
+export const COMPARE_TITLE = 'Before and after';
 
 const DAY_MS = 86_400_000;
 /** Tomorrow and the two days after, as Google heads its columns ("Tue 14"). */
@@ -64,7 +65,7 @@ export function YourCalendar() {
   const labelWithout = 'The same evenings without Calendula: every event from every feed, overlapping, no travel time, and a call booked while you would be on your way';
   return (
     <>
-      <PageHeader title="Your calendar"
+      <PageHeader title={COMPARE_TITLE}
         phone={<Segmented label="Show" value={view} onChange={show} options={[{ id: 'without', label: 'Without' }, { id: 'with', label: 'With' }]} />}>
         <Segmented label="Show" value={view} onChange={show}
           options={[{ id: 'without', label: 'Without Calendula' }, { id: 'with', label: 'With Calendula' }]} />
@@ -112,6 +113,12 @@ export function YourCalendar() {
                 </div>
               </li>
             </ol>
+          )}
+          {view === 'with' && (
+            <p class="yc-more">
+              Calendula also shows your whole calendar by the week or month, and changes one event or fifty at once.{' '}
+              <AppLink to="/calendar" class="yc-link">See Calendar ›</AppLink>
+            </p>
           )}
         </div>
       </div>

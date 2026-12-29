@@ -1,13 +1,13 @@
 /**
  * The week: seven days of 24 hours with an all-day row on top. Click, Ctrl, Shift or a drag over
- * empty space select; dragging moves; right-drag creates. While a date field of one event is
+ * empty space select; dragging moves; right-drag creates (or the two swapped, a setting). While a date field of one event is
  * being edited, the week is the date picker.
  *
  * Positions are set through `style` objects, which Preact writes from script (the CSP only
  * forbids style attributes in markup).
  */
 import { signal } from '@preact/signals';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cx } from '../../lib/cx';
 import { colourOf, inkOn } from './colours';
 import { createMenu, drag, eventMenu, menu, pointerLabel } from './Menu';
@@ -103,7 +103,22 @@ function layout(evs: Ev[]): { segs: Seg[]; strips: Array<Seg & { side: 'l' | 'r'
 
 const colours = (e: Ev) => { const c = colourOf(e); return { '--c': c, '--on-c': inkOn(c) }; };
 
-function Box({ s, strips }: { s: Seg; strips: Array<Seg & { side: 'l' | 'r' }> }) {
+// ---- How long a title is, without asking the page to lay itself out -------------------------
+const widths = new Map<string, number>();
+let pen: CanvasRenderingContext2D | null = null;
+function textWidth(t: string): number {
+  let w = widths.get(t);
+  if (w === undefined) {
+    if (!pen) { pen = document.createElement('canvas').getContext('2d')!; pen.font = `600 13.4px ${getComputedStyle(document.body).fontFamily}`; }
+    if (widths.size > 3000) widths.clear();
+    widths.set(t, w = pen.measureText(t).width);
+  }
+  return w;
+}
+/** Measured again once the page's own font is there. */
+if (typeof document !== 'undefined') void document.fonts?.ready.then(() => { pen = null; widths.clear(); store.bump(); });
+
+function Box({ s, strips, day }: { s: Seg; day: number; strips: Array<Seg & { side: 'l' | 'r' }> }) {
   store.tick.value;
   const e = s.e;
   const near = (side: 'l' | 'r') => (strips.some((y) => y.day === s.day && y.side === side && y.start < s.start + s.len && y.start + y.len > s.start) ? 12 : 0);
@@ -125,11 +140,15 @@ function Box({ s, strips }: { s: Seg; strips: Array<Seg & { side: 'l' | 'r' }> }
   const trip = tripOf(e);
   const look = store.lookOf(e);
   const tip = s.first && editing.value ? store.tip(e) : null;
+  const room = day / s.cols - 19 - il - ir;
+  // A name too long for its line is a little smaller, and takes a second line where there's room for one.
+  const long = day > 0 && textWidth(nameOf(e)) > room;
+  const wrap = long && h >= 53 + (e.place && !e.draft ? 15 : 0) && nameOf(e).split(' ').every((w) => textWidth(w) < room);
   const hasTravel = S.blocks.some((b) => b.of === e.key);
   return (
     <div data-uid={e.uid} style={{ ...at, ...colours(e) }}
       class={cx('cw-ev', S.sel.has(e.uid) && 'is-sel', e.draft && 'is-draft', e.draft && !e.len && !e.gl && 'is-open', ((e.answer !== null && e.answer !== 'yes') || e.sent) && 'is-invited',
-        look !== 'full' && `is-${look}`, (trip || hasTravel) && 'is-travel', h < 34 && 'is-short', !e.busy && 'is-free', S.pulse.has(e.uid) && 'is-pulse')}>
+        look !== 'full' && `is-${look}`, (trip || hasTravel) && 'is-travel', h < 34 && 'is-short', h < 18 && 'is-tiny', long && 'is-long', wrap && 'is-wrapped', !e.busy && 'is-free', S.pulse.has(e.uid) && 'is-pulse')}>
       <span class="cw-ev-t" data-field={trip ? 'to' : 'title'}>{nameOf(e)}</span>
       {e.place && !e.draft && <span class="cw-ev-p" data-field={trip ? 'from' : 'place'}>{e.place}</span>}
       {h > 50 && <span class="cw-ev-w">{e.nt && !e.gt ? '?' : clock(e.start)}–{e.len || e.gl ? clock((e.start + shownLen(e)) % 1440) : '?'}</span>}
@@ -138,6 +157,12 @@ function Box({ s, strips }: { s: Seg; strips: Array<Seg & { side: 'l' | 'r' }> }
       {editing.value && editable(e) && s.last && <i class="cw-grip" />}
     </div>
   );
+}
+
+/** The day clicked in the small calendar. */
+function Mark() {
+  store.tick.value;
+  return S.mark !== null && S.mark >= S.week && S.mark < S.week + 7 ? <i class="cw-mark" style={{ left: pct((S.mark - S.week) / 7), width: pct(1 / 7) }} /> : null;
 }
 
 function Strip({ evs }: { evs: Ev[] }) {
@@ -175,6 +200,7 @@ function Strip({ evs }: { evs: Ev[] }) {
   });
   return (
     <div class="cw-strip" style={{ height: `${Math.max(1, lanes.length) * 24 + 4}px` }}>
+      <Mark />
       {bands}
       {g && <i class="cw-ghost" style={{ top: '2px', height: '21px', left: pct((g.day - S.week) / 7), width: pct(g.days / 7) }} />}
     </div>
@@ -198,6 +224,15 @@ export function Week() {
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { box.current!.scrollTop = HOUR * 7.6; }, []);
+
+  const [dayWidth, setDayWidth] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setDayWidth((grid.current?.clientWidth ?? 0) / 7);
+    const o = new ResizeObserver(measure);
+    measure();
+    o.observe(grid.current!);
+    return () => o.disconnect();
+  }, []);
 
   const evs = store.all().map(store.live).filter((e) => store.lookOf(e) !== 'hidden' || S.sel.has(e.uid));
   const { segs, strips } = layout(evs);
@@ -249,17 +284,36 @@ export function Week() {
     }, (m) => { if (m) done(r, m); });
   };
 
+  /** Selects what the frame from `a` to `m` touches, on top of `base`. */
+  const lasso = (a: PointerEvent, m: PointerEvent, base: Set<string>) => {
+    const g = grid.current!.getBoundingClientRect();
+    const [l, t, r, b] = [Math.min(a.clientX, m.clientX), Math.min(a.clientY, m.clientY), Math.max(a.clientX, m.clientX), Math.max(a.clientY, m.clientY)];
+    marquee.value = { left: l - g.left, top: t - g.top, width: r - l, height: b - t };
+    S.sel = new Set(base);
+    for (const n of grid.current!.querySelectorAll<HTMLElement>('.cw-ev[data-uid]')) {
+      const c = n.getBoundingClientRect();
+      if (c.left < r && c.right > l && c.top < b && c.bottom > t) S.sel.add(n.dataset.uid!);
+    }
+    store.bump();
+  };
+  /** The frame is done, or was cancelled: then what was selected before is again. */
+  const lassoed = (before: Set<string> | null) => { const s = before ?? new Set(S.sel); S.sel = new Set(['']); store.pick(s); };
+
+  const create = (r: { day: number; start: number; len: number; days: number }, strip: boolean) => {
+    if (strip) store.newEvent(r.day, 0, 0, { allday: true, days: r.days }); else store.newEvent(r.day, r.start, r.len);
+  };
   const rightDown = (a: PointerEvent, el: HTMLElement) => {
     const uid = el.closest<HTMLElement>('[data-uid]')?.dataset.uid;
     const strip = !!el.closest('.cw-strip');
     if (!strip && !el.closest('.cw-grid')) return;
     store.save();
     const s = at(a);
-    span(a, strip, (r, m) => {
-      if (r) { if (strip) store.newEvent(r.day, 0, 0, { allday: true, days: r.days }); else store.newEvent(r.day, r.start, r.len); return; }
-      if (uid) eventMenu(m, uid);
-      else createMenu(m, s.day, strip ? null : s.near);
-    });
+    const click = (m: PointerEvent) => { if (uid) eventMenu(m, uid); else createMenu(m, s.day, strip ? null : s.near); };
+    if (!S.prefs.swap_drag) { span(a, strip, (r, m) => { if (r) create(r, strip); else click(m); }); return; }
+    const before = new Set(S.sel);
+    const base = new Set(a.ctrlKey || a.metaKey || a.shiftKey ? S.sel : []);
+    let on = false;
+    follow((m) => { if (on || far(a, m, 6)) { on = true; lasso(a, m, base); } }, (m) => { if (on) lassoed(m ? null : before); else if (m) click(m); });
   };
 
   /** A date field is open: a click fills in that end, a drag both. */
@@ -327,6 +381,11 @@ export function Week() {
     const extending = a.shiftKey;
     const field = el.closest<HTMLElement>('[data-field]')?.dataset.field as store.Field | undefined;
     const grip: store.Edge = !el.classList.contains('cw-grip') ? null : el.classList.contains('is-start') ? 'start' : 'end';
+    if (S.prefs.swap_drag && !target && !adding && !extending && !touch) {
+      store.save();
+      span(a, strip, (r) => { if (r) create(r, strip); else store.pick([]); });
+      return;
+    }
     const asks = !!el.closest('.cw-q, [data-tip]');
     const was = !!uid && S.sel.has(uid);
     const before = new Set(S.sel);
@@ -344,18 +403,7 @@ export function Week() {
         mode = uid && !adding && !extending && !asks ? 'drag' : 'marquee';
         if (mode === 'drag' && !was) { S.anchor = uid!; store.pick([uid!]); }
       }
-      if (mode === 'marquee') {
-        const g = grid.current!.getBoundingClientRect();
-        const [l, t, r, b] = [Math.min(a.clientX, m.clientX), Math.min(a.clientY, m.clientY), Math.max(a.clientX, m.clientX), Math.max(a.clientY, m.clientY)];
-        marquee.value = { left: l - g.left, top: t - g.top, width: r - l, height: b - t };
-        S.sel = new Set(base);
-        for (const n of grid.current!.querySelectorAll<HTMLElement>('.cw-ev[data-uid]')) {
-          const c = n.getBoundingClientRect();
-          if (c.left < r && c.right > l && c.top < b && c.bottom > t) S.sel.add(n.dataset.uid!);
-        }
-        store.bump();
-        return;
-      }
+      if (mode === 'marquee') { lasso(a, m, base); return; }
       const o = S.events.get(uid!)!;
       const es = store.dragTargets();
       if (!es.length) return;
@@ -381,8 +429,8 @@ export function Week() {
       store.bump();
     }, (m) => {
       if (S.live?.drag) S.live = null;
-      if (!m) { if (mode === 'marquee') { S.sel = new Set(['']); store.pick(before); } else store.bump(); return; }
-      if (mode === 'marquee') { const s = new Set(S.sel); S.sel = new Set(['']); store.pick(s); return; }
+      if (!m) { if (mode === 'marquee') lassoed(before); else store.bump(); return; }
+      if (mode === 'marquee') { lassoed(null); return; }
       if (mode === 'drag') { if (drop) drop(); else store.bump(); return; }
       if (!uid) { if (!adding && !extending) store.pick([]); return; }
       if (picking?.draft && uid === picking.uid && (picking.nd || picking.nt)) {
@@ -436,7 +484,7 @@ export function Week() {
             {DAY_NAMES.map((n, i) => {
               const day = S.week + i;
               return (
-                <button type="button" key={day} class={cx(day === today && 'is-today')} title={picking ? `Pick ${dayText(day)}` : editing.value ? 'Select this day' : undefined} disabled={!editing.value}
+                <button type="button" key={day} class={cx(day === today && 'is-today', day === S.mark && 'is-marked')} title={picking ? `Pick ${dayText(day)}` : editing.value ? 'Select and highlight this day' : 'Highlight this day'}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     if (picking) {
@@ -445,8 +493,14 @@ export function Week() {
                       if (picking.draft) store.nextMissing();
                       return;
                     }
+                    if (!editing.value) { store.toggleMark(day); return; }
+                    const more = e.ctrlKey || e.shiftKey;
                     const l = store.shown().filter((x) => x.day === day).map((x) => x.uid);
-                    store.pick(e.ctrlKey || e.shiftKey ? [...S.sel, ...l] : l);
+                    // The second click undoes the first, as long as nothing else was picked since.
+                    const again = S.mark === day && S.sel.size === l.length && l.every((u) => S.sel.has(u));
+                    if (!more) S.mark = again ? null : day;
+                    store.pick(more ? [...S.sel, ...l] : again ? [] : l);
+                    store.bump();
                   }}>
                   {n} <b>{dateOf(day).getUTCDate()}</b>
                 </button>
@@ -458,7 +512,8 @@ export function Week() {
         <div class="cw-grid" ref={grid}>
           {Array.from({ length: 23 }, (_, i) => <span key={i} class="cw-hour" style={{ top: `${(i + 1) * HOUR}px` }}>{clock((i + 1) * 60)}</span>)}
           {DAY_NAMES.map((n, i) => <i key={n} class="cw-col" style={{ left: pct(i / 7) }} />)}
-          {segs.map((s) => <Box key={`${s.e?.uid ?? `${s.b!.of}${s.b!.start}`}${s.leg ?? ''}${s.day}`} s={s} strips={strips} />)}
+          <Mark />
+          {segs.map((s) => <Box key={`${s.e?.uid ?? `${s.b!.of}${s.b!.start}`}${s.leg ?? ''}${s.day}`} s={s} strips={strips} day={dayWidth} />)}
           {strips.map((s) => (
             <div key={`${s.e!.uid}${s.day}s`} class={cx('cw-ev is-strip', S.sel.has(s.e!.uid) && 'is-sel')} data-uid={s.e!.uid} title={`${nameOf(s.e!)}, ${clock(s.e!.start)}`}
               style={{ ...colours(s.e!), top: `${(s.start / 60) * HOUR + 1}px`, height: `${Math.max((s.len / 60) * HOUR - 2, 13)}px`, left: `calc(${pct((s.day + (s.side === 'r' ? 1 : 0)) / 7)} ${s.side === 'r' ? '- 11px' : '+ 2px'})` }} />

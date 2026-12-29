@@ -194,3 +194,20 @@ export function markSvg(g: MarkGeometry, c: MarkColours, sep: string, opts: { si
     + `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${g.gradient.cx}" cy="${g.gradient.cy}" r="${g.gradient.r}" gradientTransform="${g.gradient.transform}">${stops}</radialGradient></defs>`
     + bg + `<g transform="translate(${off} ${off}) scale(${scale})">${body}</g></svg>`;
 }
+
+/** The mark on nothing, for the browser tab: the gaps between the petals are cut out, so any tab colour shows through. */
+export function markSvgClear(g: MarkGeometry, c: MarkColours, size: number): string {
+  if (c.edge) return markSvg(g, c, c.edge, { size });
+  const line = 'stroke-width="2" stroke-linejoin="round"';
+  const stops = c.stops.map((s) => `<stop offset="${s.offset}" stop-color="${s.color}"/>`).join('');
+  // Bottom to top. What lies above a part is cut out of it, with its outline; `k` + n draws part n and all above it in black.
+  const parts = [...g.petals.map((d) => ({ d, fill: 'url(#g)', edge: d })), { d: g.half, fill: 'url(#g)', edge: g.halfEdge }, { d: g.centre, fill: c.centre, edge: g.centre }];
+  const defs = parts.map((p, i) => {
+    const above = i + 1 < parts.length ? `<use href="#k${i + 1}"/>` : '';
+    const edge = `<path d="${p.edge}" fill="none" stroke="#000" ${line}/>`;
+    return `<g id="k${i}"><path d="${p.d}"/>${edge}${above}</g><mask id="m${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path d="M0 0h100v100H0z" fill="#fff"/>${edge}${above}</mask>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">`
+    + `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${g.gradient.cx}" cy="${g.gradient.cy}" r="${g.gradient.r}" gradientTransform="${g.gradient.transform}">${stops}</radialGradient>${defs}</defs>`
+    + `${parts.map((p, i) => `<path d="${p.d}" fill="${p.fill}" mask="url(#m${i})"/>`).join('')}</svg>`;
+}

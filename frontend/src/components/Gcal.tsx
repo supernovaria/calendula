@@ -1,6 +1,6 @@
 /**
  * A small picture of Google Calendar (day columns, hour lines, events), for showing what Calendula
- * puts there: the landing page's cards and the demo's "Your calendar". An illustration, not data:
+ * puts there: the landing page's cards and the demo's "Before and after". An illustration, not data:
  * it reads nothing from the API. Positions are set as custom properties from script (the CSP
  * forbids style="…"), see pages/travel/cssvars.ts.
  */

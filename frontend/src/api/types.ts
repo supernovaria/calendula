@@ -506,6 +506,10 @@ export interface CalPrefs {
   declined?: CalLook;
   maybe?: CalLook;
   travel_blocks?: boolean;
+  /** Dragging over empty space creates, right-drag selects. */
+  swap_drag?: boolean;
+  /** The small calendar beside the week is folded away. */
+  small_closed?: boolean;
   no_warning?: string[];
   hidden_calendars?: string[];
   shown_calendars?: string[];

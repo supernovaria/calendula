@@ -86,6 +86,24 @@ export const msOf = (day: number, minute: number) => {
   const d = dateOf(day);
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, minute).getTime();
 };
+/** The first of the day's month, of the month `n` later, and the Monday its page starts with. */
+export const monthOf = (day: number) => day - dateOf(day).getUTCDate() + 1;
+export const addMonths = (first: number, n: number) => { const d = dateOf(first); return fromYmd(d.getUTCFullYear(), d.getUTCMonth() + n, 1); };
+export const pageOf = (first: number) => first - weekday(first);
+export const weeksOf = (first: number) => Math.ceil((addMonths(first, 1) - pageOf(first)) / 7);
+/** Google Maps, looking for a place. */
+export const mapLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+const MAPS_MODE: Record<T.TravelMode, number> = { transit: 3, fastest: 3, drive: 0, bicycle: 1, walk: 2 };
+/**
+ * Google Maps, the way from `from` (empty: Maps asks) to `to`, there by `day` and `minute`. The documented link takes
+ * no arrival time, so this is the address Maps itself uses: 6e1 "arrive by", 8j the clock time there read as UTC, 3e how.
+ */
+export function routeLink(from: string, to: string, mode: T.TravelMode, by: { day: number; minute: number } | null): string {
+  const at = by && Math.round(dateOf(by.day).getTime() / 1000) + by.minute * 60;
+  const how = `!3e${MAPS_MODE[mode]}`;
+  return `https://www.google.com/maps/dir/${encodeURIComponent(from)}/${encodeURIComponent(to)}/data=${at ? `!4m6!4m5!2m3!6e1!7e2!8j${at}${how}` : `!4m2!4m1${how}`}`;
+}
+export const monthName = (first: number) => dateOf(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const isoDay = (day: number) => dateOf(day).toISOString().slice(0, 10);
 export const dayFromIso = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS) - 4;
 

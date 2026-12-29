@@ -11,9 +11,11 @@ import { AppLink } from '../../components/Page';
 import { Button, IconButton, InlineError, Keys, Spinner, useVisibleInterval } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { List } from './List';
+import { Month } from './Month';
+import { Overview } from './Overview';
 import { Card } from './Card';
 import { drag, Menu, menu, PointerLabel } from './Menu';
-import { isAway, minuteOf, OPERATORS, shortDate, tripOf, weekday } from './model';
+import { isAway, minuteOf, OPERATORS, monthName, shortDate, tripOf } from './model';
 import { Panel, places, suggestion, usePlace } from './Panel';
 import { Foot, History, Question, Shortcuts, ViewSettings } from './Side';
 import * as store from './store';
@@ -44,9 +46,9 @@ function onKey(e: KeyboardEvent): void {
   if (drag.cancel) { take(); if (k === 'Escape') drag.cancel(); return; }
   if (c && !e.altKey && k.toLowerCase() === 'k') { store.save(); return; } // the app opens its search
   if (c && !e.altKey && k.toLowerCase() === 'f') { take(); const s = document.getElementById('cw-search') as HTMLInputElement | null; s?.focus(); s?.select(); return; }
+  if (S.ask) { if (k === 'Escape') { take(); store.answerAsk('no'); } return; }
   if (!editing.value) { lookingKey(e, k, c, el, inSearch, arrow, take); return; }
   if (menu.value && k === 'Escape') { take(); menu.value = null; return; }
-  if (S.ask) { if (k === 'Escape') { take(); store.answerAsk('no'); } return; }
   if (c && !e.altKey && (k.toLowerCase() === 'z' || k.toLowerCase() === 'y') && !inSearch) {
     take();
     const again = k.toLowerCase() === 'y' || e.shiftKey;
@@ -132,10 +134,13 @@ function lookingKey(e: KeyboardEvent, k: string, c: boolean, el: HTMLInputElemen
     return;
   }
   if (c || e.altKey || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if (arrow && e.shiftKey) { if (arrow[1]) { take(); store.turn(arrow[1] as 1 | -1); } return; }
   if (arrow) { take(); if (arrow[0]) store.step(arrow[0], false); else store.sideways(arrow[1], false); return; }
   switch (k.toLowerCase()) {
-    case 'escape': if (S.sel.size) { take(); store.pick([]); } break;
+    case 'escape': if (S.sel.size) { take(); store.pick([]); } else if (S.mark !== null) { take(); S.mark = null; store.bump(); } break;
     case 'e': take(); store.setEditing(true); break;
+    case 'w': take(); store.showView('week'); break;
+    case 'm': take(); store.showView('month'); break;
     case 't': take(); store.onlyTravel(!S.onlyTravel); break;
     case '/': take(); document.getElementById('cw-search')?.focus(); break;
   }
@@ -193,17 +198,23 @@ export function CalendarEditor() {
     <button type="button" class={cx('cw-tab', S.tab === id && 'is-on')} aria-pressed={S.tab === id} onClick={() => { store.save(); S.tab = id; store.bump(); }}>{label}</button>
   );
   useEffect(() => { menu.value = null; }, [editing.value]);
-  const t = store.today();
   const disconnected = S.loadError instanceof ApiError && S.loadError.code === 'not_connected';
   const edit = editing.value;
+  const month = S.view === 'month';
+  const today = store.today();
+  const [from, to] = store.daysShown();
   return (
     <div class={cx('cw', S.sel.size > 0 && 'has-sel', !edit && 'is-looking')} ref={root}>
       <header class="cw-head" onMouseDown={(e) => { if ((e.target as Element).closest('button')) e.preventDefault(); }}>
-        <IconButton icon="chevron-left" label="Previous week" onClick={() => store.goWeek(S.week - 7)} />
-        <IconButton icon="chevron-right" label="Next week" onClick={() => store.goWeek(S.week + 7)} />
-        <Button size="sm" onClick={() => store.goWeek(t - weekday(t))}>Today</Button>
-        <h1>{weekTitle(S.week)}</h1>
+        <IconButton icon="chevron-left" label={month ? 'Previous month' : 'Previous week'} shortcut={edit ? undefined : 'Shift ←'} onClick={() => store.turn(-1)} />
+        <IconButton icon="chevron-right" label={month ? 'Next month' : 'Next week'} shortcut={edit ? undefined : 'Shift →'} onClick={() => store.turn(1)} />
+        <Button size="sm" class={cx((today < from || today >= to) && 'cw-away')} onClick={store.goToday}>Today</Button>
+        <h1>{month ? monthName(S.month) : weekTitle(S.week)}</h1>
         <Search />
+        <div class="cw-seg cw-views" role="group" aria-label="View">
+          <button type="button" class={cx(!month && 'is-on')} aria-pressed={!month} title={edit ? undefined : 'Week (W)'} onClick={() => store.showView('week')}>Week</button>
+          <button type="button" class={cx(month && 'is-on')} aria-pressed={month} disabled={edit} title={edit ? 'The editor works by the week. Leave it (E) to see the month.' : 'Month (M)'} onClick={() => store.showView('month')}>Month</button>
+        </div>
         <button type="button" class={cx('icon-btn', S.onlyTravel && 'is-on')} title="Show only travel (T)" aria-label="Show only travel" aria-pressed={S.onlyTravel} onClick={() => store.onlyTravel(!S.onlyTravel)}><Icon name="tram" size={16} /></button>
         <button type="button" data-settings class={cx('icon-btn', settings && 'is-on')} title="View settings" aria-label="View settings" aria-expanded={settings} onClick={() => setSettings(!settings)}><Icon name="sliders" size={16} /></button>
         <button type="button" class={cx('cw-mode', edit && 'is-on')} title={edit ? 'Leave the editor (E)' : 'Change events (E)'} aria-label="Editor" aria-pressed={edit} onClick={() => store.setEditing(!edit)}><Icon name="shovel" size={16} /><span>Editor</span></button>
@@ -216,20 +227,20 @@ export function CalendarEditor() {
               : <InlineError error={S.loadError} onRetry={() => void store.refresh()} />}
           </div>
         ) : S.unreadable.length > 0 && <div class="cw-banner"><InlineError onRetry={() => void store.refresh(true)}>Couldn’t read {S.unreadable.join(', ')}. The rest is shown.</InlineError></div>}
-        {S.query ? <List /> : <Week />}
+        {S.query ? <List /> : month ? <Month /> : <Week />}
         {!S.loaded && !S.loadError && <div class="cw-loading" role="status"><Spinner />Loading your calendar…</div>}
         {!edit && (S.problem || store.unsaved()) && <Foot />}
       </div>
-      {edit && <aside class="cw-side" aria-label="Selected events" onMouseDown={(e) => { if ((e.target as Element).closest('button')) e.preventDefault(); }}>
-        <div class="cw-tabs">
-          {tab('props', 'Properties')}{tab('history', 'History')}
+      <aside class="cw-side" aria-label={edit ? 'Selected events' : 'Overview'} onMouseDown={(e) => { if ((e.target as Element).closest('button')) e.preventDefault(); }}>
+        {edit && <div class="cw-tabs">
+          {tab('view', 'View')}{tab('props', 'Properties')}{tab('history', 'History')}
           <span class="cw-fill" />
           <button type="button" class={cx('icon-btn', S.tab === 'keys' && 'is-on')} title="Shortcuts (?)" aria-label="Shortcuts" onClick={() => { store.save(); S.tab = S.tab === 'keys' ? 'props' : 'keys'; store.bump(); }}><Icon name="keyboard" size={16} /></button>
-        </div>
-        {S.tab === 'history' ? <History /> : S.tab === 'keys' ? <Shortcuts /> : <Panel />}
-        <Foot />
+        </div>}
+        {!edit || S.tab === 'view' ? <Overview /> : S.tab === 'history' ? <History /> : S.tab === 'keys' ? <Shortcuts /> : <Panel />}
+        {edit && <Foot />}
         <Question />
-      </aside>}
+      </aside>
       {!edit && <Card />}
       {edit && <Menu />}
       <PointerLabel />

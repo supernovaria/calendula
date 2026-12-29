@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { p3Boost, hexToRgb } from '../src/lib/color';
-import { markColours, markGeometry, markSvg } from '../src/theme/mark-geometry';
+import { markColours, markGeometry, markSvg, markSvgClear } from '../src/theme/mark-geometry';
 import { DEFAULT_THEME, NEUTRALS, THEME_IDS, THEMES, type ResolvedMode } from '../src/theme/themes';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,7 +81,7 @@ for (const id of THEME_IDS) {
   write(`public/icons/${id}-512.png`, png(any(512), 512));
   // Maskable: full-bleed background, the flower inside the 80 % safe circle.
   write(`public/icons/${id}-maskable-512.png`, png(markSvg(geometry, c, BG, { size: 512, inset: 0.12, bg: BG }), 512));
-  write(`public/icons/${id}-favicon.svg`, markSvg(geometry, c, BG, { size: 64, inset: 0.04, bg: BG, bgRadius: 14 }));
+  write(`public/icons/${id}-favicon.svg`, markSvgClear(geometry, c, 64));
 }
 
 console.log(`gen-assets: ${THEME_IDS.length} themes, ${geometry.petals.length} petals`);

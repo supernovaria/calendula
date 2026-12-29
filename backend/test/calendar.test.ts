@@ -64,6 +64,11 @@ describe('reading', () => {
     ]);
     expect(v.events[0].key).toMatch(/^[0-9a-f]{64}$/);
   });
+  it('keeps which drag creates, and only as yes or no', async () => {
+    expect((await send(core, 'PATCH', '/api/v1/calendar/prefs', cookie(), { swap_drag: 'left' })).status).toBe(400);
+    await send(core, 'PATCH', '/api/v1/calendar/prefs', cookie(), { swap_drag: true });
+    expect((await jsonOf(get(core, '/api/v1/calendar/prefs', cookie()))).swap_drag).toBe(true);
+  });
   it('a hidden calendar stays out, and one that fails is named', async () => {
     g.put('garden', { id: 'x', summary: 'Weeding', start: { dateTime: iso(T(22, '12:00')) }, end: { dateTime: iso(T(22, '13:00')) } });
     await send(core, 'PATCH', '/api/v1/calendar/prefs', cookie(), { hidden_calendars: ['garden'] });

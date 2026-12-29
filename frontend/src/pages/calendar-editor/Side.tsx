@@ -48,14 +48,14 @@ const KEYS: Array<[string, string]> = [
   ['↑ ↓', 'previous, next event'], ['← →', 'day before, after'], ['Shift arrows', 'add to the selection'], ['Enter', 'edit; again: save, next event'],
   ['Shift Enter', 'save, previous event'], ['Tab', 'next field'], ['←', 'in a greyed field: use the suggestion'], ['Esc', 'cancel a drag, leave the field, deselect'],
   ['D', 'tick ✓ and go to the next'], ['Ctrl ↑ ↓', 'a step earlier, later'], ['Ctrl ← →', 'a day earlier, later'], ['N', 'new event'],
-  ['Right-drag', 'new event of that length'], ['T', 'only travel'], ['E', 'leave the editor'], ['Del', 'delete'], ['Ctrl A', 'select everything shown'], ['Ctrl C', 'copy'],
+  ['T', 'only travel'], ['E', 'leave the editor'], ['Del', 'delete'], ['Ctrl A', 'select everything shown'], ['Ctrl C', 'copy'],
   ['Ctrl V', 'paste into the week shown'], ['Ctrl Z', 'undo'], ['Ctrl Shift Z', 'redo'], ['/', 'search the calendar, also Ctrl F'], ['Ctrl K', 'search all of Calendula'], ['1 – 5', 'the pages'], ['?', 'this list'],
 ];
 export function Shortcuts() {
   return (
     <div class="cw-panel">
       <div class="cw-top"><h2>Shortcuts</h2></div>
-      <dl class="cw-keys">{KEYS.map(([k, t]) => <div key={k}><dt><Keys keys={k} /></dt><dd>{t}</dd></div>)}</dl>
+      <dl class="cw-keys">{[...KEYS, S.prefs.swap_drag ? ['Drag', 'new event of that length; right-drag selects'] as const : ['Right-drag', 'new event of that length'] as const].map(([k, t]) => <div key={k}><dt><Keys keys={k} /></dt><dd>{t}</dd></div>)}</dl>
     </div>
   );
 }
@@ -96,6 +96,14 @@ export function ViewSettings({ onClose }: { onClose: () => void }) {
       {looks('declined', 'Events you declined', DECLINED)}
       {looks('maybe', 'Events you answered Maybe', MAYBE)}
       {line('Travel blocks', S.prefs.travel_blocks !== false, (on) => store.savePrefs({ travel_blocks: on }))}
+      <h2>In the editor</h2>
+      <div class="cw-setting">
+        <span class="field-label">Dragging over empty space</span>
+        <div class="cw-seg" role="group" aria-label="Dragging over empty space">
+          {([[false, 'Selects'], [true, 'Creates an event']] as const).map(([v, t]) => <button type="button" key={t} class={cx(!!S.prefs.swap_drag === v && 'is-on')} aria-pressed={!!S.prefs.swap_drag === v} onClick={() => store.savePrefs({ swap_drag: v })}>{t}</button>)}
+        </div>
+        <small class="cw-dim">Dragging with the right button does the other.</small>
+      </div>
       <h2>Ask me before</h2>
       {(Object.keys(WARNINGS) as Warning[]).map((k) => line(WARNINGS[k], !quiet.includes(k) && !S.quietNow.has(k), (on) => setWarning(k, on), S.quietNow.has(k) && !quiet.includes(k) ? 'Off for this session' : undefined))}
       <h2>Calendars</h2>

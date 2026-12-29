@@ -9,7 +9,7 @@ export function DemoBand() {
     <div class="demo-band" role="note" aria-label="Demo">
       <p class="demo-band-text">
         <strong>Demo</strong> · sample data, changes aren’t saved
-        {/* The menu has it on a computer; the phone's tab bar has room for the four pages only. */}
+        {/* The menu has it on a computer; the phone's tab bar has no room left for it. */}
         <span class="phone-only"> · <a class="demo-band-link" href={hrefFor(SETUP_PATH)}
           onClick={(e) => { if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); navigate(SETUP_PATH); }}>Grow your own</a></span>
       </p>

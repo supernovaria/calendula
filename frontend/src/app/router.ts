@@ -1,5 +1,5 @@
 /**
- * URL ↔ page. The four pages live in one vertical scroller (UI-DESIGN 2); sub-pages
+ * URL ↔ page. The four pages from Overview to Settings live in one vertical scroller (UI-DESIGN 2), the calendar on its own; sub-pages
  * (/sources/:id, /sources/templates, /settings/advanced) replace the stack while open.
  * Pages and sub-pages are registered in src/pages/index.ts.
  *
@@ -18,7 +18,7 @@ export interface PageDef {
   path: string;
   title: string;
   icon: IconName;
-  /** Its digit shortcut, '1'–'4'. */
+  /** Its digit shortcut, '1'–'5'. */
   key: string;
   component: ComponentType;
   /** Extra words for the Ctrl+K search. */

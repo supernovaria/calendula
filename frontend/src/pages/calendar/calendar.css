@@ -1,4 +1,4 @@
-/* Your calendar (pages/calendar/YourCalendar.tsx), the demo's first page. */
+/* Before and after (pages/calendar/YourCalendar.tsx), the demo's first page. */
 .yc-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .yc-gcal { --gc-hour: 62px; }
 .yc-legend { display: flex; flex-direction: column; gap: 4px; }
@@ -11,6 +11,8 @@
   flex: none; width: 20px; height: 20px; border-radius: 10px; margin-top: 1px;
   background: var(--fill); color: var(--on); font: 700 11px/20px var(--font); text-align: center;
 }
+.yc-more { color: var(--dim); line-height: 1.5; padding-top: 14px; border-top: var(--hair) solid var(--line); }
+.yc-more .yc-link { display: block; }
 .yc-link { display: inline-block; margin-top: 6px; color: var(--ink); font-weight: 500; }
 
 @media (max-width: 900px) {

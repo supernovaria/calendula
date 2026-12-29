@@ -457,17 +457,21 @@ interface Prefs {
   declined?: string;
   maybe?: string;
   travel_blocks?: boolean;
+  /** The page's left and right drag trade places. */
+  swap_drag?: boolean;
+  /** The small calendar beside the week is folded away. */
+  small_closed?: boolean;
   /** Warnings switched off for good. */
   no_warning?: string[];
   hidden_calendars?: string[];
   shown_calendars?: string[];
 }
-const PREF_KEYS = ['declined', 'maybe', 'travel_blocks', 'no_warning', 'hidden_calendars', 'shown_calendars'];
+const PREF_KEYS = ['declined', 'maybe', 'travel_blocks', 'swap_drag', 'small_closed', 'no_warning', 'hidden_calendars', 'shown_calendars'];
 const LOOKS = ['full', 'faded', 'struck', 'striped', 'strip_l', 'strip_r', 'hidden'];
 
 function validPref(k: string, v: unknown): boolean {
   if (k === 'declined' || k === 'maybe') return typeof v === 'string' && LOOKS.includes(v);
-  if (k === 'travel_blocks') return typeof v === 'boolean';
+  if (k === 'travel_blocks' || k === 'swap_drag' || k === 'small_closed') return typeof v === 'boolean';
   if (k === 'no_warning') return Array.isArray(v) && v.length <= 10 && v.every((x) => str(x, 20));
   return PREF_KEYS.includes(k) && Array.isArray(v) && v.length <= 200 && v.every((x) => str(x, 256));
 }

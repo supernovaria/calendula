@@ -62,7 +62,8 @@ into the app open the demo.
 
 **The demo** (`lib/demo.ts`) is the whole app under `/demo` (`/demo/overview`, `/demo/sources/src_luma`, …) on
 the mock backend, scenario `default`, in every build. It's decided per page load from the URL, so entering
-("Look around") and leaving (the band's "Leave demo", or Sign out in Settings) are full page loads. The router keeps
+("Look around") and leaving (the band's "Leave demo", or Sign out in Settings) are full page loads. It opens on a page of its own,
+"Before and after" (`pages/calendar`): the same evenings without and with Calendula. The router keeps
 app paths (`path.value` is `/sources`) and adds the prefix to the URL and to links (`hrefFor`). The mock server is
 its own chunk, downloaded only in the demo (and in dev/mock mode). In the demo nothing reaches the backend: requests
 go to the mock, Google links (Reconnect) say the demo can't open Google, there's no service worker or push
@@ -156,6 +157,6 @@ with `setAppearance({ theme?, mode? })`.
 
 ## Keyboard
 
-1–4 pages, Ctrl+K search, ? shortcuts, Esc closes, Ctrl+Z undo while the snackbar offers it. Shortcuts never
+1–5 pages, Ctrl+K search, ? shortcuts, Esc closes, Ctrl+Z undo while the snackbar offers it. Shortcuts never
 fire while typing in a field. Key hints (`<Keys>`, the page numbers in the menu) show only where a keyboard is
 likely: they're hidden under `(hover: none), (pointer: coarse)` (phones, tablets); the ? overlay keeps them.

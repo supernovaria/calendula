@@ -8,8 +8,8 @@ import { api, ApiError, keepaliveDuring } from '../../api/client';
 import type * as T from '../../api/types';
 import { errorText } from '../../wording';
 import {
-  awayPlace, BLANK, byTime, can, clock, dateOf, dayFromIso, dayOf, dayText, editable, endDay, fromWire, inStrip, isAway, isDone, joinRem, KINDS, length, matches,
-  minuteOf, missing, movedId, msOf, plainText, plural, readDay, readLength, readTime, remMinutes, remText, remToWire, shownLen, signed, tripOf, TRIP_NAME, weekday, wireTime, withTrip,
+  addMonths, awayPlace, BLANK, byTime, can, clock, dateOf, dayFromIso, dayOf, dayText, editable, endDay, fromWire, inStrip, isAway, isDone, joinRem, KINDS, length, matches,
+  minuteOf, missing, monthOf, movedId, msOf, pageOf, plainText, plural, readDay, readLength, readTime, remMinutes, remText, remToWire, shownLen, signed, tripOf, TRIP_NAME, weekday, weeksOf, wireTime, withTrip,
   type Ev, type Kind,
 } from './model';
 import { look, tipFor, type Around, type Offer, type Tip } from './suggest';
@@ -17,7 +17,7 @@ import { look, tipFor, type Around, type Offer, type Tip } from './suggest';
 // ---- State ------------------------------------------------------------------------------
 
 export type Field = 'title' | 'place' | 'note' | 'from' | 'to' | 'ap' | 'day' | 'start' | 'eday' | 'end' | 'dend' | 'len' | 'fa' | 'fb';
-export type Tab = 'props' | 'history' | 'keys';
+export type Tab = 'view' | 'props' | 'history' | 'keys';
 export type Warning = 'series' | 'del' | 'mail' | 'mix';
 export const WARNINGS: Record<Warning, string> = {
   series: 'Changing a whole series', del: 'Deleting 5 or more events at once', mail: 'Emailing guests', mix: 'Replacing different values with one',
@@ -57,6 +57,12 @@ export const S = {
   travel: null as T.Travel | null,
   /** Monday of the week shown. */
   week: today0 - weekday(today0),
+  /** What's in the middle. The editor always works on the week. */
+  view: 'week' as 'week' | 'month',
+  /** First day of the month in the small calendar, and in the middle in month view. */
+  month: monthOf(today0),
+  /** A day clicked in the small calendar or the month: its column is tinted, nothing more. */
+  mark: null as number | null,
   sel: new Set<string>(),
   anchor: null as string | null,
   /** Counts selections: repeating an edit joins the last entry only within one. */
@@ -84,6 +90,11 @@ export const S = {
   pulse: new Set<string>(),
   clip: null as { events: Ev[]; week: number } | null,
   loaded: false,
+  /** The days read last: outside them, no events doesn't mean a free day. */
+  read: [0, 0] as [number, number],
+  /** Today, listed beside every week: the day it was last read, and whether that failed. */
+  todayRead: null as number | null,
+  todayFailed: false,
   loadError: null as unknown,
   searching: false,
   /** The year the search has got to on its way back; null when it isn't going back. */
@@ -99,10 +110,13 @@ export const editing = signal(false);
 export function setEditing(on: boolean): void {
   save();
   if (S.ask) return; // answered first
+  if (on) setView('week');
   editing.value = on;
   S.field = null;
   S.tab = 'props';
   if (!on && S.sel.size > 1) { S.sel = new Set(); newSelection(); }
+  // While looking nothing says what a change applies to: an answer is for this one event, and mails nobody.
+  if (!on && (S.scope !== 'one' || S.mail)) { S.scope = 'one'; S.mail = false; S.selNo++; }
   bump();
 }
 /** The field to focus after the next draw. */
@@ -139,6 +153,9 @@ export function bufferOf(e: Ev): number {
 
 const searchContext = () => ({ today: today(), calendarName: (id: string) => calendarOf(id)?.name ?? id, reminders: remindersOf });
 export const inWeek = (e: Ev) => endDay(e) > S.week && e.day < S.week + 7;
+/** The days in the middle: [first, day after the last]. */
+export const daysShown = (): [number, number] => (S.view === 'month' ? [pageOf(S.month), pageOf(S.month) + weeksOf(S.month) * 7] : [S.week, S.week + 7]);
+const inView = (e: Ev) => { const [a, b] = daysShown(); return endDay(e) > a && e.day < b; };
 /** Search results: what's coming, then the past, newest first. Older finds join at the end, so nothing moves under the pointer. */
 const byRelevance = (a: Ev, b: Ev) => {
   const [x, y] = [isPast(a), isPast(b)];
@@ -147,7 +164,7 @@ const byRelevance = (a: Ev, b: Ev) => {
 export const isPast = (e: Ev) => endDay(e) <= today();
 /** The events on screen, in reading order. */
 export const shown = () => all()
-  .filter((e) => (S.query ? S.hits.has(e.uid) : inWeek(e) && (lookOf(e) !== 'hidden' || S.sel.has(e.uid)))).sort(S.query ? byRelevance : byTime);
+  .filter((e) => (S.query ? S.hits.has(e.uid) : inView(e) && (lookOf(e) !== 'hidden' || S.sel.has(e.uid)))).sort(S.query ? byRelevance : byTime);
 /** What an edit is for. An event moved out of the week shown stays selected, so repeating the move still includes it. */
 export const picked = () => (S.query ? shown() : all().sort(byTime)).filter((e) => S.sel.has(e.uid));
 const targets = (es: Ev[], scope = S.scope) => (scope === 'series' ? all().filter((e) => es.some((s) => s.uid === e.uid || (s.series && s.series === e.series))) : es);
@@ -230,9 +247,14 @@ function merge(r: T.CalRange, from: number, to: number): void {
 
 let lastCount = 0;
 let lastErrors = 0;
-/** `older`: a step back of the search, which says itself when it fails. */
-async function load(from: number, to: number, fresh = false, older = false): Promise<boolean> {
+/** Counts the reads of what's in the middle: only the newest says how that went. */
+let newest = 0;
+/** `older`: a step back of the search, which says itself when it fails. `today`: beside a week further off. */
+async function load(from: number, to: number, fresh = false, what: 'shown' | 'search' | 'older' | 'today' = 'shown'): Promise<boolean> {
   const v = version;
+  const older = what === 'older';
+  const aside = older || what === 'today';
+  const mine = what === 'shown' ? ++newest : 0;
   loading++;
   try {
     const r = await api.calendarRange(msOf(from, 0), msOf(to, 0), fresh);
@@ -242,13 +264,20 @@ async function load(from: number, to: number, fresh = false, older = false): Pro
     lastErrors = r.errors.length;
     const unreadable = S.unreadable;
     merge(r, from, to);
-    if (older) S.unreadable = unreadable; // the search says it itself
-    S.loaded = true;
-    S.loadError = null;
+    if (aside) S.unreadable = unreadable; // the search says it itself
+    const t = today();
+    if (from <= t && t < to) { S.todayRead = t; S.todayFailed = false; }
+    if (mine && mine === newest) {
+      S.loaded = true;
+      S.loadError = null;
+      S.read = [from, to];
+    } else if (what === 'search') S.loaded = true;
     return true;
   } catch (e) {
     if (older) throw e;
-    S.loadError = e;
+    if (what === 'search') S.searchGap = true; // said above the results
+    else if (from <= today() && today() < to) S.todayFailed = true;
+    if (mine && mine === newest) S.loadError = e;
     return false;
   } finally {
     loading--;
@@ -256,12 +285,23 @@ async function load(from: number, to: number, fresh = false, older = false): Pro
   }
 }
 export function refresh(fresh = false): Promise<boolean> {
-  return load(S.week - DAYS_BEFORE, S.week + DAYS_AFTER, fresh);
+  const [a, b] = daysShown();
+  const [from, to] = [a - (S.view === 'month' ? 7 : DAYS_BEFORE), S.view === 'month' ? b + 7 : a + DAYS_AFTER];
+  const t = today();
+  // Further away, today is still listed beside the week.
+  if (t < from || t >= to) void load(t, t + 1, fresh, 'today');
+  return load(from, to, fresh);
 }
 const refreshNow = () => { if (S.live?.drag) refreshIn(1500); else void refresh(); };
 export function refreshIn(ms: number): void {
   if (again) clearTimeout(again);
   again = setTimeout(() => { again = null; refreshNow(); }, ms);
+}
+/** When to be there: the trip's own buffer, or the usual few minutes before anything else. Null without a time. */
+export function beThereAt(e: Ev): { day: number; minute: number } | null {
+  if (inStrip(e) || e.nd || e.nt) return null;
+  const at = e.day * 1440 + e.start - (tripOf(e) ? bufferOf(e) : S.travel?.buffer_minutes ?? 0);
+  return { day: Math.floor(at / 1440), minute: at % 1440 };
 }
 /** The travel blocks are worked out a few seconds after an edit; doesn't hold up a sooner refresh. */
 function refreshLater(): void {
@@ -280,7 +320,7 @@ async function loadForSearch(): Promise<void> {
   S.searchGap = false;
   const t = today();
   if (Date.now() - searchedAt >= 5 * 60_000) {
-    if (await load(t - SEARCH_BEFORE, t + SEARCH_AFTER)) searchedAt = Date.now();
+    if (await load(t - SEARCH_BEFORE, t + SEARCH_AFTER, false, 'search')) searchedAt = Date.now();
     if (S.query) find();
   }
   olderFrom ??= t - SEARCH_BEFORE;
@@ -292,7 +332,7 @@ async function loadForSearch(): Promise<void> {
     bump();
     try {
       // An edit came in between: once more.
-      if (!await load(from, to, false, true)) { await wait(1500); continue; }
+      if (!await load(from, to, false, 'older')) { await wait(1500); continue; }
       // Some calendars didn't answer: try them again, then go on without them and say so.
       if (lastErrors && ++failed <= 2) { await wait(2000 * failed); continue; }
       if (lastErrors) S.searchGap = true;
@@ -1100,7 +1140,7 @@ function create(o: New & { kind: Kind; day: number }): void {
   S.making = e.uid;
   S.showTip = false;
   S.tab = 'props';
-  if (!S.query && !inWeek(e)) S.week = e.day - weekday(e.day);
+  if (!S.query && !inWeek(e)) showWeek(e.day);
   S.problem = '';
   if (!missing(e).length) { finish(e); bump(); return; }
   S.message = '';
@@ -1184,7 +1224,8 @@ export function sideways(n: number, extend: boolean): void {
   const c = S.events.get(S.anchor ?? '');
   if (!c || S.query) return step(n, extend);
   const l = shown();
-  for (let d = c.day + n; d >= S.week && d < S.week + 7; d += n) {
+  const [from, to] = daysShown();
+  for (let d = c.day + n; d >= from && d < to; d += n) {
     const o = l.filter((e) => e.day === d && !inStrip(e));
     if (!o.length) continue;
     const e = o.reduce((a, b) => (Math.abs(b.start - c.start) < Math.abs(a.start - c.start) ? b : a));
@@ -1198,9 +1239,54 @@ export function rangeTo(uid: string): string[] {
   const [i, j] = [l.indexOf(S.anchor ?? uid), l.indexOf(uid)];
   return i < 0 ? [uid] : l.slice(Math.min(i, j), Math.max(i, j) + 1);
 }
-export function goWeek(monday: number): void {
+/** The week with this day; the small calendar goes along unless that week is on its page already. */
+export function showWeek(day: number, page = true): void {
+  S.week = day - weekday(day);
+  if (page && (S.month >= S.week + 7 || addMonths(S.month, 1) <= S.week)) S.month = monthOf(day);
+}
+/** Changes what's in the middle; the picked event, or the days you were looking at, stay in view. */
+export function setView(v: 'week' | 'month'): void {
+  if (S.view === v) return;
+  const e = picked()[0];
+  const t = today();
+  if (v === 'month') S.month = monthOf(e?.day ?? (t >= S.week && t < S.week + 7 ? t : S.week + 3));
+  else if (e) showWeek(e.day);
+  else if (S.month >= S.week + 7 || addMonths(S.month, 1) <= S.week) showWeek(monthOf(t) === S.month ? t : S.month);
+  S.view = v;
+  S.mark = null;
+  bump();
+  void refresh();
+}
+/** Week or Month clicked: also the way out of a search. */
+export function showView(v: 'week' | 'month'): void { if (S.query) search(''); setView(v); }
+/** Turns the page: the small calendar's, and with it the middle in month view. */
+export function goMonth(first: number): void {
+  S.month = first;
+  if (S.view === 'month') { S.query = ''; S.sel = new Set(); newSelection(); void refresh(); }
+  bump();
+}
+export function goToday(): void {
+  S.month = monthOf(today());
+  if (S.view === 'month') { showWeek(today()); goMonth(S.month); } else goWeek(today() - weekday(today()));
+}
+/** One page on or back, whichever is shown. */
+export const turn = (n: 1 | -1) => { if (S.view === 'month') goMonth(addMonths(S.month, n)); else goWeek(S.week + 7 * n); };
+/** Opens a day's week. `page` false: the small calendar stays as it is under the pointer. */
+export function goDay(day: number, page = true): void { S.view = 'week'; goWeek(day - weekday(day), page); }
+/** The same, and points the day out; a second click stops that. */
+export function markDay(day: number, page = true): void {
+  const on = S.view === 'month' || S.mark !== day;
+  goDay(day, page);
+  S.mark = on ? day : null;
+  bump();
+}
+/** The same for a day already in the middle. */
+export function toggleMark(day: number): void { S.mark = S.mark === day ? null : day; bump(); }
+export const dayRead = (day: number) => (day === today() ? S.todayRead === day : day >= S.read[0] && day < S.read[1]);
+export function goWeek(monday: number, page = true): void {
   save();
-  S.week = monday;
+  S.mark = null;
+  showWeek(monday, page);
   S.query = '';
   S.sel = new Set();
   S.field = null;
@@ -1212,7 +1298,7 @@ export function goWeek(monday: number): void {
 /** Opens the week around a moment and picks what starts then (links from the Overview, History). */
 export async function goTo(ms: number, refs: Array<{ cal: string; id: string }> = []): Promise<void> {
   const d = dayOf(ms);
-  goWeek(d - weekday(d));
+  goDay(d);
   const find = () => (refs.length ? refs.map((r) => byRef().get(refOf(r.cal, r.id))).filter((e): e is Ev => !!e && !e.gone)
     : all().filter((e) => (e.allday ? e.day === d : msOf(e.day, e.start) === ms)));
   let es = find();
@@ -1225,7 +1311,7 @@ export function selectEntry(h: Entry): void {
   let es = (h.local ?? []).map((l) => S.events.get(l.uid)).filter((e): e is Ev => !!e && !e.gone);
   if (es.length) {
     S.query = '';
-    S.week = es[0]!.day - weekday(es[0]!.day);
+    showWeek(es[0]!.day);
     es = es.filter(inWeek); // only what you can see
     S.anchor = es[0]!.uid;
     pick(es.map((e) => e.uid));

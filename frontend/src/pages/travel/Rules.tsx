@@ -79,7 +79,7 @@ export function RulesCard({ travel }: { travel: TravelState }) {
 
         <div class="rules-cell">
           <span class="field-label">Preview</span>
-          <MaybePreview colour={t.colour.value ?? FALLBACK_COLOUR} maybeColour={separate ? t.maybe_colour.value ?? t.colour.value ?? FALLBACK_COLOUR : t.colour.value ?? FALLBACK_COLOUR}
+          <Preview buffer={t.trip_buffers.other} block={t.trip_buffer_block} colour={t.colour.value ?? FALLBACK_COLOUR} maybeColour={separate ? t.maybe_colour.value ?? t.colour.value ?? FALLBACK_COLOUR : t.colour.value ?? FALLBACK_COLOUR}
             mode={t.maybe_mode} emoji={(t.mode_emoji ?? MODE_EMOJI)[t.travel_mode === 'fastest' ? 'transit' : t.travel_mode] ?? ''} />
           <p class="meta preview-hint">{t.maybe_mode === 'marked' ? 'Shown as free and labelled Maybe · either way; the colour is extra.' : '\u00a0'}</p>
         </div>
@@ -239,24 +239,43 @@ function ColourPicker({ label, value, status, waiting, pending, error, onPick }:
   );
 }
 
-// ---- Preview: a travel block on a light and a dark calendar ---------------------------------------
+// ---- Preview: a trip of the kind "Other" and a Maybe event, on a light and a dark calendar -----------
 
-function MaybePreview({ colour, maybeColour, mode, emoji }: { colour: string; maybeColour: string; mode: T.MaybeMode; emoji: string }) {
+/** The trip leaves at 20:00; a bigger buffer means leaving home sooner. Minutes of the day. */
+const TRIP_AT = 20 * 60;
+const WAY = 32;
+const MAYBE_AT = TRIP_AT + 45 + 15;
+/** Pixels an hour: 32 minutes are just high enough for a line. Less for a long buffer, so the trip still fits (--tr-preview-h). */
+const HOUR = 39;
+const HEIGHT = 176;
+const LINE = 20;
+
+function Preview({ buffer, block, colour, maybeColour, mode, emoji }: { buffer: number; block: boolean; colour: string; maybeColour: string; mode: T.MaybeMode; emoji: string }) {
   const ref = useCssVars<HTMLDivElement>({ '--blk': colour, '--blk-on': readableOn(colour), '--mb': maybeColour, '--mb-on': readableOn(maybeColour) });
   const e = emoji ? `${emoji} ` : '';
-  const maybe = mode === 'off' ? null : mode === 'marked' ? `${e}Maybe · Leave for Club night` : `${e}Leave for Club night`;
+  const hour = Math.min(HOUR, (HEIGHT - 8 - LINE - 24) / ((buffer + 12) / 60));
+  const leave = TRIP_AT - buffer;
+  const y = (t: number) => 8 + LINE + ((t - leave) / 60) * hour;
+  const at = (start: number, minutes: number) => ({ top: `${y(start)}px`, height: `${Math.max(2, (minutes / 60) * hour - 1)}px` });
+  /** The way there: a line high at least, ending when you arrive. */
+  const way = (arrive: number) => { const h = Math.max(LINE, (WAY / 60) * hour); return { top: `${y(arrive) - h}px`, height: `${h - 1}px` }; };
+  const first = Math.ceil((leave - ((LINE + 4) / hour) * 60) / 60);
+  const hours = Array.from({ length: Math.ceil(HEIGHT / hour) }, (_, i) => first + i);
+  /** Squeezed for a long buffer, the picture is only the trip. */
+  const maybeFits = hour === HOUR;
+  const small = (buffer / 60) * hour < 13;
   return (
-    <div class="cal-previews" ref={ref} aria-label="Preview of travel blocks in Google Calendar" role="img">
+    <div class="cal-previews" ref={ref} role="img" aria-label={`Preview: a trip at 20:00, ${buffer} minutes of buffer before it${block ? ' as its own block' : ''}, and the way there before that`}>
       {(['light', 'dark'] as const).map((m) => (
         <div class={`cal-preview is-${m}`} key={m} aria-hidden="true">
-          <div class="cal-hours"><span>18</span><span>19</span><span>20</span><span>21</span></div>
+          <div class="cal-hours">{hours.map((h) => <span key={h} style={{ top: at(h * 60, 0).top }}>{((h % 24) + 24) % 24}</span>)}</div>
           <div class="cal-col">
-            <div class="cal-block blk-yes"><b>{e}Leave for Dinner</b></div>
-            <div class="cal-event ev-yes">Dinner</div>
-            <div class={`cal-block blk-maybe${maybe ? '' : ' is-hidden'}`}>
-              <b>{maybe ?? `${e}Leave for Club night`}</b>
-            </div>
-            <div class="cal-event ev-maybe">Club night</div>
+            {hours.map((h) => <i key={h} style={{ top: at(h * 60, 0).top }} />)}
+            <div class="cal-block blk-yes" style={way(leave)}><b>{e}Leave for Harbour → Island</b></div>
+            {block && buffer > 0 && <div class="cal-block blk-yes" style={at(TRIP_AT - buffer, buffer)}>{!small && <b>Buffer · Harbour → Island</b>}</div>}
+            <div class="cal-event" style={{ ...at(TRIP_AT, 45), minHeight: `${LINE}px` }}>Harbour → Island</div>
+            {maybeFits && mode !== 'off' && <div class="cal-block blk-maybe" style={way(MAYBE_AT + WAY)}><b>{e}{mode === 'marked' && 'Maybe · '}Leave for Club night</b></div>}
+            {maybeFits && <div class="cal-event" style={at(MAYBE_AT + WAY, 60)}>Club night</div>}
           </div>
         </div>
       ))}
