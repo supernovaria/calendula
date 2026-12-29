@@ -22,13 +22,13 @@ export function List() {
     const el = a.target as HTMLElement;
     if (el.closest('button')) return;
     const uid = el.closest<HTMLElement>('[data-uid]')?.dataset.uid;
-    if (!uid || !editing.value) return;
+    if (!uid) return;
     if (a.button === 2) {
       const up = (m: PointerEvent) => { removeEventListener('pointerup', up); eventMenu(m, uid); };
       addEventListener('pointerup', up);
       return;
     }
-    if (a.button) return;
+    if (a.button || !editing.value) return;
     const touch = a.pointerType === 'touch';
     const adding = a.ctrlKey || a.metaKey || !!el.closest('[data-check]') || (touch && S.sel.size > 0);
     const extending = a.shiftKey;

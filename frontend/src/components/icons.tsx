@@ -136,11 +136,14 @@ const ICONS = {
       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </>
   ),
-  // An empty seed packet: "Grow your own" puts the Calendula mark on its front (components/GrowIcon.tsx).
+  // A seed packet with the simplest of flowers on its front ("Grow your own"), to read when small. The flower takes the accent.
   'seed-packet': (
     <>
       <path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z" />
       <path d="M5 7.5h14" />
+      <g class="icon-flower" fill="currentColor" stroke="none">
+        <circle cx="12" cy="11.4" r="1.9" /><circle cx="14.71" cy="13.37" r="1.9" /><circle cx="13.68" cy="16.56" r="1.9" /><circle cx="10.32" cy="16.56" r="1.9" /><circle cx="9.29" cy="13.37" r="1.9" />
+      </g>
     </>
   ),
   loader: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
@@ -165,6 +168,11 @@ const ICONS = {
   'before-after': (
     <>
       <path d="M8 19H5c-1 0-2-1-2-2V7c0-1 1-2 2-2h3" /><path d="M16 5h3c1 0 2 1 2 2v10c0 1-1 2-2 2h-3" /><path d="M12 4v16" />
+    </>
+  ),
+  'panel-left': (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" />
     </>
   ),
   'circle-pause': (

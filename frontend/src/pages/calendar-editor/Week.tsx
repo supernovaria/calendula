@@ -358,10 +358,17 @@ export function Week() {
     const el = a.target as HTMLElement;
     menu.value = null;
     if (!editing.value) {
-      // Only looking: a click shows the event, everything else is left to the browser.
-      if (a.button || el.closest('button')) return;
+      // Only looking: a click shows the event, the right button its menu; everything else is left to the browser.
+      if (el.closest('button')) return;
       const uid = el.closest<HTMLElement>('[data-uid]')?.dataset.uid;
-      follow(() => {}, (m) => { if (m && !far(a, m, 8)) { S.anchor = uid ?? null; store.pick(uid && !S.sel.has(uid) ? [uid] : []); } });
+      if (a.button === 2 && a.pointerType !== 'touch') {
+        const s = at(a);
+        const strip = !!el.closest('.cw-strip');
+        if (strip || el.closest('.cw-grid')) follow(() => {}, (m) => { if (!m || far(a, m, 8)) return; if (uid) eventMenu(m, uid); else createMenu(m, s.day, strip ? null : s.near); });
+        return;
+      }
+      if (a.button) return;
+      follow(() => {}, (m) => { if (m && !menu.value && !far(a, m, 8)) { S.anchor = uid ?? null; store.pick(uid && !S.sel.has(uid) ? [uid] : []); } });
       return;
     }
     if (a.button === 2 && a.pointerType !== 'touch') { rightDown(a, el); return; }
@@ -471,7 +478,7 @@ export function Week() {
       onMouseDown={(e) => { if (!(e.target as Element).closest('button')) e.preventDefault(); }}
       onContextMenu={(e) => {
         // A long press on a touch screen; the mouse's right button is handled on pointer up.
-        if (!editing.value || (e as unknown as PointerEvent).pointerType !== 'touch') return;
+        if ((e as unknown as PointerEvent).pointerType !== 'touch') return;
         const el = e.target as HTMLElement;
         const uid = el.closest<HTMLElement>('[data-uid]')?.dataset.uid;
         const s = at(e);

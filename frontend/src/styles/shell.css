@@ -36,15 +36,20 @@
 .menu-fill { flex: 1; }
 /* Grow your own (demo only): the packet's flower and the label in the accent, resting too. */
 .menu-item.menu-setup { color: var(--ink); font-size: calc(var(--fs-base) + 2pt); padding-left: 4px; gap: 6px; }
-.grow-icon { position: relative; display: inline-flex; flex: none; }
 .grow-footer { display: flex; justify-content: center; padding: 40px 0 28px; }
 .grow-footer-link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: calc(var(--fs-base) + 2pt); font-weight: 500; }
 .grow-footer-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.grow-icon .icon { color: var(--dim); }
-.menu-setup.is-on .grow-icon .icon { color: var(--ink); }
-/* The mark sits on the packet's front, below its fold line. */
-.grow-icon-mark { position: absolute; left: 50%; top: 61%; transform: translate(-50%, -50%); }
-.version { padding: 6px 10px; font-size: var(--fs-small); color: var(--faint); }
+:is(.menu-setup, .grow-footer-link) .icon { flex: none; color: var(--text); }
+.icon-flower { color: var(--ink); }
+.menu-foot { display: flex; align-items: center; margin-top: 4px; }
+.menu-fold { display: flex; padding: 7px 10px; border: 0; border-radius: var(--r-control); background: none; color: var(--faint); cursor: pointer; }
+.menu-fold:hover { color: var(--text); background: var(--hover); }
+.version { font-size: var(--fs-small); color: var(--faint); white-space: nowrap; }
+/* Only the icons, each where it was. */
+.shell.is-narrow { --menu-w: 62px; }
+.is-narrow :is(.brand-name, .menu-label, .version, .search-field span) { flex: 0 0 0; width: 0; overflow: hidden; white-space: nowrap; }
+.is-narrow :is(.menu-item, .search-field) { overflow: clip; } .is-narrow .menu-item.is-apart { overflow: visible; }
+.is-narrow :is(.menu-key, .menu .keys) { display: none; }
 
 /* ---- Stack of pages ---- */
 .stack {
@@ -179,7 +184,7 @@
 .landing-card-notes { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); color: var(--faint); line-height: 1.45; }
 .fn { color: var(--ink); font-weight: 600; }
 .landing-card-picture { margin-top: auto; padding-top: 4px; }
-.landing-either { margin: 14px 0 44px; font-size: var(--fs-meta); color: var(--dim); }
+.landing-either { margin: 12px 0 20px; font-size: var(--fs-meta); color: var(--dim); }
 
 .landing-actions { display: flex; gap: 10px; margin-bottom: 18px; }
 .landing-btn { height: 36px; min-width: 130px; padding: 0 16px; }

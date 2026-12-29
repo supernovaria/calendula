@@ -47,8 +47,8 @@ function onKey(e: KeyboardEvent): void {
   if (c && !e.altKey && k.toLowerCase() === 'k') { store.save(); return; } // the app opens its search
   if (c && !e.altKey && k.toLowerCase() === 'f') { take(); const s = document.getElementById('cw-search') as HTMLInputElement | null; s?.focus(); s?.select(); return; }
   if (S.ask) { if (k === 'Escape') { take(); store.answerAsk('no'); } return; }
-  if (!editing.value) { lookingKey(e, k, c, el, inSearch, arrow, take); return; }
   if (menu.value && k === 'Escape') { take(); menu.value = null; return; }
+  if (!editing.value) { lookingKey(e, k, c, el, inSearch, arrow, take); return; }
   if (c && !e.altKey && (k.toLowerCase() === 'z' || k.toLowerCase() === 'y') && !inSearch) {
     take();
     const again = k.toLowerCase() === 'y' || e.shiftKey;
@@ -180,8 +180,7 @@ export function CalendarEditor() {
     // The browser's own menu stays away, also when ours opens under the pointer first (Firefox).
     const noMenu = (e: MouseEvent) => {
       const t = e.target;
-      if (!editing.value) return;
-      if (t instanceof Element && (t.closest('.cw-view, .cw-list, .cw-menu') || (menu.value && t.closest('.cw')))) e.preventDefault();
+      if (t instanceof Element && (t.closest('.cw-view, .cw-list, .cw-month, .cw-menu') || (menu.value && t.closest('.cw')))) e.preventDefault();
     };
     window.addEventListener('keydown', onKey, true);
     document.addEventListener('contextmenu', noMenu, true);
@@ -242,7 +241,7 @@ export function CalendarEditor() {
         <Question />
       </aside>
       {!edit && <Card />}
-      {edit && <Menu />}
+      <Menu />
       <PointerLabel />
     </div>
   );

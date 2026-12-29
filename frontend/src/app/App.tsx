@@ -8,7 +8,6 @@ import { CALENDAR, MENU, PAGES, SUBPAGES } from '../pages';
 import { activePage, hrefFor, isStackPath, matchSubPage, navigate, pageIdFor, path, type PageDef } from './router';
 import { Icon } from '../components/icons';
 import { Mark } from '../components/Mark';
-import { GrowIcon } from '../components/GrowIcon';
 import { IconButton, Keys } from '../components/ui';
 import { UndoSnackbar } from '../components/Snackbar';
 import { MOCK_AVAILABLE, mockScenario } from '../api/client';
@@ -21,6 +20,14 @@ import { DemoBand } from './DemoBand';
 
 const paletteOpen = signal(false);
 const shortcutsOpen = signal(false);
+
+/** The left menu shows only its icons. Kept in this browser: it's about this screen. */
+const NARROW_KEY = 'calendula.menuNarrow';
+const narrow = signal((() => { try { return localStorage.getItem(NARROW_KEY) === '1'; } catch { return false; } })());
+function setNarrow(on: boolean): void {
+  narrow.value = on;
+  try { if (on) localStorage.setItem(NARROW_KEY, '1'); else localStorage.removeItem(NARROW_KEY); } catch { /* then only until the next load */ }
+}
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -60,6 +67,7 @@ export function App() {
       if (paletteOpen.value) return;
       if (e.key === '?') { e.preventDefault(); shortcutsOpen.value = !shortcutsOpen.value; return; }
       if (shortcutsOpen.value) return; // the overlay is modal: nothing moves behind it
+      if (e.key.toLowerCase() === 'b' && !e.shiftKey) { e.preventDefault(); setNarrow(!narrow.value); return; }
       const page = MENU.find((x) => x.key === e.key);
       if (page) { e.preventDefault(); navigate(page.path); }
     };
@@ -68,7 +76,7 @@ export function App() {
   }, []);
 
   const shell = (
-    <div class="shell">
+    <div class={cx('shell', narrow.value && 'is-narrow')}>
       <DesktopNav selected={selected} />
       <main class="main">
         {calendar ? <CALENDAR.component /> : setup || compare ? (
@@ -176,7 +184,7 @@ function GrowFooter() {
   return (
     <div class="grow-footer">
       <a href={hrefFor(SETUP_PATH)} class="grow-footer-link" onClick={(e) => goPath(e, SETUP_PATH)}>
-        <GrowIcon size={32} />
+        <Icon name="seed-packet" size={32} />
         Grow your own Calendula
       </a>
     </div>
@@ -196,20 +204,22 @@ function goPath(e: MouseEvent, to: string) {
 }
 
 function DesktopNav({ selected }: { selected: string }) {
+  const small = narrow.value;
+  const fold = small ? 'Show the menu’s names (B)' : 'Show only the menu’s icons (B)';
   return (
     <nav class="menu" aria-label="Pages">
       <div class="brand">
         <Mark size={22} />
         <span class="brand-name">Calendula</span>
       </div>
-      <button type="button" class="search-field" onClick={() => { paletteOpen.value = true; }}>
+      <button type="button" class="search-field" title={small ? 'Search (Ctrl K)' : undefined} aria-label="Search" onClick={() => { paletteOpen.value = true; }}>
         <Icon name="search" size={14} strokeWidth={2} />
         <span>Search</span>
         <Keys keys="Ctrl K" />
       </button>
       {demo && (
         <a href={hrefFor(COMPARE_PATH)} class={selected === 'compare' ? 'menu-item is-on' : 'menu-item'}
-          aria-current={selected === 'compare' ? 'page' : undefined} onClick={(e) => goPath(e, COMPARE_PATH)}>
+          aria-current={selected === 'compare' ? 'page' : undefined} title={small ? COMPARE_TITLE : undefined} onClick={(e) => goPath(e, COMPARE_PATH)}>
           <Icon name="before-after" size={17} strong={selected === 'compare'} />
           <span class="menu-label">{COMPARE_TITLE}</span>
         </a>
@@ -217,7 +227,7 @@ function DesktopNav({ selected }: { selected: string }) {
       {MENU.map((def) => {
         const on = def.id === selected;
         return (
-          <a key={def.id} href={hrefFor(def.path)} class={cx('menu-item', on && 'is-on', def === CALENDAR && 'is-apart')} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
+          <a key={def.id} href={hrefFor(def.path)} class={cx('menu-item', on && 'is-on', def === CALENDAR && 'is-apart')} title={small ? `${def.title} (${def.key})` : undefined} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
             <Icon name={def.icon} size={17} strong={on} />
             <span class="menu-label">{def.title}</span>
             <span class="menu-key">{def.key}</span>
@@ -227,12 +237,15 @@ function DesktopNav({ selected }: { selected: string }) {
       <div class="menu-fill" />
       {demo && (
         <a href={hrefFor(SETUP_PATH)} class={selected === 'setup' ? 'menu-item menu-setup is-on' : 'menu-item menu-setup'}
-          aria-current={selected === 'setup' ? 'page' : undefined} onClick={(e) => goPath(e, SETUP_PATH)}>
-          <GrowIcon size={28} strong={selected === 'setup'} />
+          aria-current={selected === 'setup' ? 'page' : undefined} title={small ? 'Grow your own' : undefined} onClick={(e) => goPath(e, SETUP_PATH)}>
+          <Icon name="seed-packet" size={28} strong={selected === 'setup'} />
           <span class="menu-label">Grow your own</span>
         </a>
       )}
-      <span class="version">Calendula {__APP_VERSION__}</span>
+      <div class="menu-foot">
+        <button type="button" class="menu-fold" aria-expanded={!small} title={fold} aria-label={fold} onClick={() => setNarrow(!small)}><Icon name="panel-left" size={17} /></button>
+        <span class="version">Calendula {__APP_VERSION__}</span>
+      </div>
     </nav>
   );
 }
@@ -354,6 +367,7 @@ function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
   const rows: Array<[string, string]> = [
     ...MENU.map((d): [string, string] => [d.key, d.title]),
     ['Ctrl K', 'Search'],
+    ['B', 'Menu: only icons, or names too'],
     ['Ctrl Z', 'Undo the last change (while offered)'],
     ['?', 'Show these shortcuts'],
     ['Esc', 'Close'],

@@ -49,7 +49,7 @@ const KEYS: Array<[string, string]> = [
   ['Shift Enter', 'save, previous event'], ['Tab', 'next field'], ['←', 'in a greyed field: use the suggestion'], ['Esc', 'cancel a drag, leave the field, deselect'],
   ['D', 'tick ✓ and go to the next'], ['Ctrl ↑ ↓', 'a step earlier, later'], ['Ctrl ← →', 'a day earlier, later'], ['N', 'new event'],
   ['T', 'only travel'], ['E', 'leave the editor'], ['Del', 'delete'], ['Ctrl A', 'select everything shown'], ['Ctrl C', 'copy'],
-  ['Ctrl V', 'paste into the week shown'], ['Ctrl Z', 'undo'], ['Ctrl Shift Z', 'redo'], ['/', 'search the calendar, also Ctrl F'], ['Ctrl K', 'search all of Calendula'], ['1 – 5', 'the pages'], ['?', 'this list'],
+  ['Ctrl V', 'paste into the week shown'], ['Ctrl Z', 'undo'], ['Ctrl Shift Z', 'redo'], ['/', 'search the calendar, also Ctrl F'], ['Ctrl K', 'search all of Calendula'], ['1 – 5', 'the pages'], ['B', 'menu with or without names'], ['?', 'this list'],
 ];
 export function Shortcuts() {
   return (

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cx } from '../../lib/cx';
 import { colourOf, inkOn } from './colours';
 import { clock, dateOf, DAY_NAMES, dayText, endDay, inStrip, isAway, monthOf, nameOf, plural, shortDate, tripOf, type Ev } from './model';
+import { createMenu, eventMenu } from './Menu';
 import * as store from './store';
 import { S } from './store';
 
@@ -38,7 +39,7 @@ function WeekRow({ monday, evs, lines }: { monday: number; evs: Ev[]; lines: num
         const d = monday + i;
         const date = dateOf(d).getUTCDate();
         return (
-          <button type="button" key={n} class={cx('cw-md', monthOf(d) !== S.month && 'is-out', d === today && 'is-today')} style={{ left: `${(i / 7) * 100}%` }} aria-label={`Open the week of ${dayText(d)}`} onClick={() => store.markDay(d)}>
+          <button type="button" key={n} data-day={d} class={cx('cw-md', monthOf(d) !== S.month && 'is-out', d === today && 'is-today')} style={{ left: `${(i / 7) * 100}%` }} aria-label={`Open the week of ${dayText(d)}`} onClick={() => store.markDay(d)}>
             <b>{date === 1 ? shortDate(d) : date}</b>
           </button>
         );
@@ -55,7 +56,7 @@ function WeekRow({ monday, evs, lines }: { monday: number; evs: Ev[]; lines: num
         );
       })}
       {hidden.map((n, i) => n > 0 && (
-        <button type="button" key={i} class="cw-more" style={{ top: `${TOP + (lines - 1) * LINE}px`, left: left(i), width: wide(1) }} title={`${plural(n, 'more event')}: open the week`} onClick={() => store.markDay(monday + i)}>+{n}</button>
+        <button type="button" key={i} data-day={monday + i} class="cw-more" style={{ top: `${TOP + (lines - 1) * LINE}px`, left: left(i), width: wide(1) }} title={`${plural(n, 'more event')}: open the week`} onClick={() => store.markDay(monday + i)}>+{n}</button>
       ))}
     </div>
   );
@@ -82,8 +83,14 @@ export function Month() {
     S.anchor = uid ?? null;
     store.pick(uid && !S.sel.has(uid) ? [uid] : []);
   };
+  const context = (m: MouseEvent) => {
+    const el = m.target as Element;
+    const uid = el.closest<HTMLElement>('[data-uid]')?.dataset.uid;
+    const day = el.closest<HTMLElement>('[data-day]')?.dataset.day;
+    if (uid) eventMenu(m, uid); else if (day) createMenu(m, Number(day), null);
+  };
   return (
-    <div class={cx('cw-month', S.onlyTravel && 'is-only-travel')} onClick={click}>
+    <div class={cx('cw-month', S.onlyTravel && 'is-only-travel')} onClick={click} onContextMenu={context}>
       <div class="cw-month-names">{DAY_NAMES.map((n) => <span key={n}>{n}</span>)}</div>
       <div class="cw-weeks" ref={box}>
         {height > 0 && Array.from({ length: weeks }, (_, i) => <WeekRow key={from + i * 7} monday={from + i * 7} evs={evs} lines={lines} />)}

@@ -21,6 +21,7 @@
 .cw-operators, .cw-places, .cw-menu, .cw-settings { background: var(--surface); border: var(--hair) solid var(--line); border-radius: 10px; box-shadow: var(--raised-shadow); }
 .cw-operators { position: absolute; z-index: 20; top: 36px; left: -1px; right: -1px; min-width: 270px; padding: 5px; }
 .cw .cw-operators button, .cw .cw-places button, .cw .cw-menu > button { display: flex; justify-content: space-between; gap: 16px; width: 100%; padding: 5px 9px; border-radius: 6px; color: var(--text); }
+.cw .cw-menu > button { justify-content: flex-start; align-items: center; gap: 8px; } .cw-menu > button > span { flex: 1; margin-right: 8px; } .cw-menu > button > .icon { color: var(--faint); }
 .cw .cw-operators button:hover, .cw .cw-places button:hover, .cw .cw-places .is-on, .cw .cw-menu > button:hover, .cw .cw-menu > button:focus-visible { background: var(--tint); }
 .cw-operators small, .cw-menu small, .cw-places small { color: var(--dim); font-size: var(--fs-meta); }
 

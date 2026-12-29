@@ -157,6 +157,6 @@ with `setAppearance({ theme?, mode? })`.
 
 ## Keyboard
 
-1–5 pages, Ctrl+K search, ? shortcuts, Esc closes, Ctrl+Z undo while the snackbar offers it. Shortcuts never
+1–5 pages, B folds the menu to its icons, Ctrl+K search, ? shortcuts, Esc closes, Ctrl+Z undo while the snackbar offers it. Shortcuts never
 fire while typing in a field. Key hints (`<Keys>`, the page numbers in the menu) show only where a keyboard is
 likely: they're hidden under `(hover: none), (pointer: coarse)` (phones, tablets); the ? overlay keeps them.
