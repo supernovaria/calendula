@@ -36,8 +36,13 @@ export class GoogleClient {
     return this.call(role, 'POST', `/calendars/${enc(calendarId)}/events`, { query: { sendUpdates }, body: event });
   }
 
-  patchEvent(role: ConnectionRole, calendarId: string, eventId: string, patch: Partial<CalendarEvent>, sendUpdates: SendUpdates = 'externalOnly'): Promise<CalendarEvent> {
-    return this.call(role, 'PATCH', `/calendars/${enc(calendarId)}/events/${enc(eventId)}`, { query: { sendUpdates }, body: patch });
+  patchEvent(role: ConnectionRole, calendarId: string, eventId: string, patch: Partial<CalendarEvent>, sendUpdates: SendUpdates = 'externalOnly', ifMatch?: string): Promise<CalendarEvent> {
+    return this.call(role, 'PATCH', `/calendars/${enc(calendarId)}/events/${enc(eventId)}`, { query: { sendUpdates }, body: patch, ...(ifMatch ? { ifMatch } : {}) });
+  }
+
+  /** Moves a whole event (never one week of a series) to another calendar of the same account; its ID stays. */
+  moveEvent(role: ConnectionRole, calendarId: string, eventId: string, destination: string, sendUpdates: SendUpdates = 'none'): Promise<CalendarEvent> {
+    return this.call(role, 'POST', `/calendars/${enc(calendarId)}/events/${enc(eventId)}/move`, { query: { destination, sendUpdates } });
   }
 
   /** Already gone (404/410) counts as success. */
@@ -73,7 +78,7 @@ export class GoogleClient {
     role: ConnectionRole,
     method: string,
     path: string,
-    opts: { query?: Record<string, string>; body?: unknown } = {}
+    opts: { query?: Record<string, string>; body?: unknown; /** Only if the event is still at this version (412 otherwise). */ ifMatch?: string } = {}
   ): Promise<T> {
     const token = await this.deps.accessToken(role);
     this.deps.budget.take();
@@ -85,6 +90,7 @@ export class GoogleClient {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
+          ...(opts.ifMatch ? { 'If-Match': opts.ifMatch } : {}),
           ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
         ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),

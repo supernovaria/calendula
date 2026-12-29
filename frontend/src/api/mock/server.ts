@@ -11,6 +11,7 @@
  * To add or extend a route: keep shapes identical to the backend handler.
  */
 import type * as T from '../types';
+import { mockCalendar } from './calendar';
 import { applyOverride, buildState, DEFAULT_RULES, type MockSource, type MockState, type MockTemplate } from './fixtures';
 
 type Res = { status: number; body: unknown };
@@ -539,6 +540,7 @@ export function createMockServer(scenario: string) {
       { calendar_key: 'sender:luma', role: 'sender', mode: 'sync', last_checked_at: s.connections[1]!.last_checked_at, last_changed_at: now() - 26 * 3600_000, last_error_code: null },
     ],
   } satisfies T.SystemInfo));
+  mockCalendar(on as Parameters<typeof mockCalendar>[0], now);
   const THEMES = ['nova', 'geisha-girl', 'pink-surprise', 'sunset-buff', 'citrus-cocktail', 'greenheart-orange', 'snow-princess-slate'];
   on('GET', '/appearance', () => (s.appearance ? ok(s.appearance) : err(404, 'not_found')));
   on('PATCH', '/appearance', (_p, b) => {

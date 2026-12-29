@@ -257,6 +257,20 @@ export const api = {
   restorePeriod: (pid: string) => post<T.Period>(`/periods/${id(pid)}/restore`),
   mainCalendars: () => get<T.MainCalendars>('/connections/main/calendars'),
 
+  // The calendar page
+  calendarRange: (from: number, to: number, fresh = false) => get<T.CalRange>(`/calendar/range?from=${from}&to=${to}${fresh ? '&fresh=1' : ''}`),
+  calendarEdit: (b: { entry: string; session: string; label: string; notify: boolean; ops: T.CalOp[] }) => post<T.CalEditResult>('/calendar/edits', b),
+  calendarHistory: () => get<{ entries: T.CalEntry[] }>('/calendar/history'),
+  /** Long entries take several calls: `remaining` events are left. */
+  calendarRevert: (eid: string, dir: 'undo' | 'redo') => post<{ entry: T.CalEntry; remaining: number; stopped: boolean }>(`/calendar/history/${id(eid)}/${dir}`),
+  calendarDrafts: () => get<{ drafts: Array<{ id: string; draft: unknown }> }>('/calendar/drafts'),
+  putCalendarDraft: (did: string, draft: unknown) => put<{ ok: true }>(`/calendar/drafts/${id(did)}`, draft),
+  deleteCalendarDraft: (did: string) => del<{ ok: true }>(`/calendar/drafts/${id(did)}`),
+  calendarPrefs: () => get<T.CalPrefs>('/calendar/prefs'),
+  patchCalendarPrefs: (b: T.CalPrefs) => patch<T.CalPrefs>('/calendar/prefs', b),
+  calendarTravel: (key: string, b: { start_ms: number; end_ms: number; mode?: T.OverrideMode; buffer?: number | null; quiet?: boolean }) =>
+    put<{ ok: true }>(`/calendar/travel/${id(key)}`, b),
+
   connections: () => get<T.Connections>('/connections'),
   /** First link too. Navigate to the returned url. */
   reconnect: (role: T.ConnectionRole, replace = false) => post<{ url: string }>(`/connections/${role}/reconnect`, replace ? { replace: true } : {}),

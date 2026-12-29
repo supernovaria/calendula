@@ -29,6 +29,8 @@ npm run type-check
   `/periods` routes), `run.ts` is the engine (replan, day-of re-checks, cleanup, accepted-event changes),
   `eligibility.ts` the "only events you're going to" filter, `work.ts` which events are work, `maps.ts` Geocoding + Routes API with sealed caches,
   `summary.ts` `travelSummaryFor()` and the travel line for the invitations feature. The ported planner and leg rules are unchanged.
+- `src/calendar/`: the calendar page. `view.ts` reads the shown weeks, `edit.ts` changes events, `history.ts` keeps
+  what changed for undo, `routes.ts` the API, see below.
 - `src/push/notify.ts`: the `notifications` feature: kinds, leave-time threshold, quiet hours, push outbox, health pushes.
 
 ### Overview: status and "Check now"
@@ -104,8 +106,11 @@ npm run type-check
 - **Round trips** (`src/travel/trip-pairs.ts`): two trips with no trip between them pair when the second departs
   from where the first arrives (normalized names equal, or geocoded within `same_place_radius_m`, at least 1 km),
   starts within `trip_pair_days` (default 21, 0 = never) of the first's end, and the first takes you away (arrives
-  farther from home than it departs). The second gets no outbound block (reason `round_trip`), only its buffer;
-  between the two, the arrival place acts as a time away (a period after manual ones, so those still win). Runs
+  farther from home than it departs). The second gets no outbound block (reason `round_trip`), only its buffer.
+  Being away in between is only suggested (needs-you `trip_away_unconfirmed {event_start, event_back, event_ref}`):
+  blocks start from home until a time away covers it.
+- **One trip's own buffer**: `travel_trip_buffers`, set from the calendar page or by changing the buffer event in
+  Google Calendar, which the next run adopts instead of resetting (`adoptBufferEdits`). Migration `travel/0007`. Runs
   read back `max(1 day, trip_pair_days)` so a trip out in the past still counts (day-of re-checks too).
 - Notes keywords (any case, `#` optional, anywhere in the description): `one-way`, `oneway`, `one way`,
   `no return`, `no way back` → no return block and the next event starts from this one's place; `no travel`,
@@ -152,6 +157,24 @@ npm run type-check
   404 for a key not in the list, 400 `field: "mode"`. Wins over keywords and detection; `auto` deletes the
   override. Queues a replan and bumps `rev`; poll `/travel/upcoming` until `pending` is null. Overrides are
   purged once their event has passed.
+
+### Calendar page
+
+All under `/api/v1/calendar`, session needed. Edits go to the main account's Google Calendar; nothing about an event
+is stored except the sealed before and after of each edit, for 7 days.
+
+- `GET /range?from&to[&fresh=1]` (ms) → `{ events, errors, sender, calendars }`. Named "range" because content
+  blockers drop some calendar-like paths.
+- `POST /edits` `{entry, session, label, notify, ops}` with up to 12 ops (`patch`, `series`, `move`, `delete`,
+  `create`) → `{ results, entry }`, one result per op. Ops of one user action share the `entry` id across requests.
+  An op with an older `etag` than Google's fails with `changed`, so newer changes are never overwritten. Guests are
+  emailed only with `notify`.
+- Moving a whole series keeps the weeks changed or deleted on their own (`weeks.ts`), which Google would drop: read
+  before, put back after, the rest of a long list by the job `calendar.weeks`.
+- `GET /history`; `POST /history/:id/undo|redo` → `{ entry, remaining, stopped }`, repeated while `remaining` > 0.
+  Events changed since in Google Calendar are left alone and counted in `skipped`.
+- `GET /drafts`, `PUT|DELETE /drafts/:id`: unfinished events, not in Google yet. `GET|PATCH /prefs`: view settings.
+- `PUT /travel/:key` `{mode?, buffer?, quiet?}`: one event's travel blocks, buffer, and whether to stop suggesting.
 
 ### Activity: `event_start`
 

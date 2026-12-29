@@ -1,4 +1,4 @@
-import type { CalendarListEntry, ConnectionRole } from '../google/types';
+import type { CalendarEvent, CalendarListEntry, ConnectionRole } from '../google/types';
 import { deriveEventId } from '../crypto/lookup';
 import { openJson, seal } from '../crypto/seal';
 import { upsertDerived, markOwned } from '../google/upsert';
@@ -149,25 +149,34 @@ export async function createRegular(ctx: TickCtx, id: string): Promise<void> {
   const row = ctx.sql.one<{ sealed: string; status: string }>('SELECT sealed, status FROM inv_regular WHERE id = ?', id);
   if (!row || row.status !== 'queued') return;
   const req = await openJson<RegularEventRequest>(ctx.keys, row.sealed, `inv_regular/${id}`);
-  let cfg = await getConfig(s);
-  if (!cfg.optional_calendar) {
-    const entries = await listAll(ctx, 'sender');
-    const found = entries.find((e) => e.summary === OPTIONAL_NAME && e.accessRole === 'owner' && !e.primary)?.id;
-    const created = found ?? (await ctx.google.insertCalendar('sender', { summary: OPTIONAL_NAME, timeZone: req.start.timeZone })).id;
-    cfg = await setConfig(s, { optional_calendar: created });
-  }
-  const optional = cfg.optional_calendar!;
-  const eventId = await deriveEventId(ctx.keys, COPY_FEATURE, `regular|${id}`);
-  await upsertDerived(ctx.google, 'sender', optional, eventId, markOwned({
+  await putInOptional(ctx, await deriveEventId(ctx.keys, COPY_FEATURE, `regular|${id}`), {
     summary: req.title,
     ...(req.place ? { location: req.place } : {}),
     start: req.start,
     end: req.end,
     recurrence: [req.rrule],
-  }, COPY_FEATURE, `regular:${id}`), 'none');
+  }, `regular:${id}`);
   // The form's content isn't needed any more.
   ctx.sql.run(`UPDATE inv_regular SET status = 'created', sealed = '' WHERE id = ?`, id);
   ctx.activity.add('regular_event_created', { refs: [id], params: { regular_id: id } });
+  log.info('inv_regular_created', { regular: id });
+}
+
+/**
+ * Writes an event into the sender's Optional calendar (made if missing, and a source from then
+ * on), so it reaches you as an invitation. Returns that calendar's ID.
+ */
+export async function putInOptional(ctx: TickCtx, eventId: string, event: Partial<CalendarEvent>, ref: string): Promise<string> {
+  const s = store(ctx);
+  let cfg = await getConfig(s);
+  if (!cfg.optional_calendar) {
+    const entries = await listAll(ctx, 'sender');
+    const found = entries.find((e) => e.summary === OPTIONAL_NAME && e.accessRole === 'owner' && !e.primary)?.id;
+    const created = found ?? (await ctx.google.insertCalendar('sender', { summary: OPTIONAL_NAME, timeZone: event.start?.timeZone ?? cfg.timezone })).id;
+    cfg = await setConfig(s, { optional_calendar: created });
+  }
+  const optional = cfg.optional_calendar!;
+  await upsertDerived(ctx.google, 'sender', optional, eventId, markOwned(event, COPY_FEATURE, ref), 'none');
 
   let src: SourceRow | undefined = undefined;
   const hash = await refHash(ctx.keys, 'calendar', optional);
@@ -177,5 +186,5 @@ export async function createRegular(ctx: TickCtx, id: string): Promise<void> {
     ctx.activity.add('source_added', { refs: [src.id], params: { auto: true, kind: 'calendar', source_id: src.id } });
   }
   ctx.jobs.enqueue(JOBS.sync, { source_id: src.id }, { key: `inv:sync:${src.id}` });
-  log.info('inv_regular_created', { regular: id });
+  return optional;
 }

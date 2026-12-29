@@ -13,7 +13,7 @@ import { upcomingList } from './upcoming';
 import { TRAVEL_MIGRATIONS } from './schema';
 import { CALENDARS_JOB, calendarsView, forgetCalendars, refreshCalendars } from './calendars';
 import {
-  loadSettings, periodCtx, periodView, sealCalendars, sealHome, sealWork, sealWorkList, type PeriodRow, type TravelSettings,
+  loadSettings, periodCtx, periodView, travelCalendarId, sealCalendars, sealHome, sealWork, sealWorkList, type PeriodRow, type TravelSettings,
 } from './settings';
 import { cleanKeywords, MAX_STAY_GAP_MINUTES, readCalendars } from './work';
 
@@ -35,11 +35,11 @@ const MAX_ADDRESS = 300;
 /** Each calendar costs a request per run: a run must fit one tick's budget with room to spare. */
 export const MAX_TRAVEL_CALENDARS = 8;
 
-function queueReplan(s: Pick<ApiServices, 'jobs'>): void {
+export function queueReplan(s: Pick<ApiServices, 'jobs'>): void {
   s.jobs.enqueue(TRAVEL_JOBS.replan, {}, { key: REPLAN_KEY });
 }
 
-function bumpRev(s: Pick<ApiServices, 'sql' | 'now'>): void {
+export function bumpRev(s: Pick<ApiServices, 'sql' | 'now'>): void {
   s.sql.run('UPDATE travel_settings SET rev = rev + 1, updated_at = ? WHERE id = 1', s.now());
 }
 
@@ -297,7 +297,9 @@ export const travelFeature: Feature = {
   async watches(ctx) {
     const t = await loadSettings(ctx.sql, ctx.keys);
     if (!t.enabled || !t.home_address) return [];
-    return readCalendars(t).map((calendarId) => ({ role: 'main' as const, calendarId }));
+    // The Travel calendars too: a Buffer event you change there is how early you want to be.
+    const own = await Promise.all([travelCalendarId(ctx.sql, ctx.keys, 'main'), travelCalendarId(ctx.sql, ctx.keys, 'maybe')]);
+    return [...readCalendars(t), ...own.filter((x): x is string => !!x)].map((calendarId) => ({ role: 'main' as const, calendarId }));
   },
 
   onAccountSwitched(ctx, role) {
@@ -310,6 +312,8 @@ export const travelFeature: Feature = {
     ctx.sql.run('DELETE FROM travel_going');
     ctx.sql.run('DELETE FROM travel_upcoming');
     ctx.sql.run('DELETE FROM travel_overrides');
+    ctx.sql.run('DELETE FROM travel_trip_buffers');
+    ctx.sql.run('DELETE FROM travel_quiet');
     forgetCalendars(ctx.sql);
     ctx.jobs.enqueue(TRAVEL_JOBS.replan, {}, { key: REPLAN_KEY });
   },

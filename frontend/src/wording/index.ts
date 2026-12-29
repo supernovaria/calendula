@@ -190,6 +190,12 @@ export function needsYouWords(item: T.NeedsYouItem, ctx: WordContext = {}): Need
         p.reason === 'geocode_failed' ? `Couldn’t find the place of ${ev} on the map.` : `No route found to ${ev}.`,
         `Travel · ${raised}`);
     }
+    case 'trip_away_unconfirmed': {
+      const [out, back] = [isoParam(p.event_start), isoParam(p.event_back)];
+      return words(out !== null && back !== null ? `Are you away between your trips on ${dayMonth(out)} and ${dayMonth(back)}?` : 'Are you away between two of your trips?',
+        'Travel · until you confirm, travel blocks in between start from home',
+        { kind: 'open', href: out !== null ? `/calendar/${new Date(out).toISOString().slice(0, 16)}Z` : '/calendar', label: 'Open in Calendar', primary: true });
+    }
     case 'travel_failed':
       return words(
         p.http ? `Couldn’t make a travel block for one event: Google refused (${p.http}).` : 'Couldn’t make a travel block for one event: Google refused.',
@@ -203,6 +209,8 @@ export function needsYouWords(item: T.NeedsYouItem, ctx: WordContext = {}): Need
       return words(`Something needs a look (${item.kind}).`, raised);
   }
 }
+
+const dayMonth = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 function lowerFirst(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1);
@@ -375,6 +383,9 @@ export function errorText(e: unknown): string {
       if (params.reason === 'readded') return 'It was added again meanwhile, so it can’t be restored.';
       if (typeof params.count === 'number' && params.count > 0) return `Still used by ${plural(params.count, 'source')}.`;
       return 'That clashes with something that already exists.';
+    case 'google_error': return 'Google Calendar didn’t answer. Try again.';
+    case 'not_connected': return params.role === 'sender'
+      ? 'The sender account isn’t connected. Connect it in Settings.' : 'Your Google account isn’t connected. Connect it in Settings.';
     case 'rate_limited': return 'Too many tries in a row. Wait a minute and try again.';
     case 'not_implemented': return 'Not available yet.';
     case 'unauthorized': return 'Signed out. Sign in again.';

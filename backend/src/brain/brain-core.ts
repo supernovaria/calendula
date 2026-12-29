@@ -21,6 +21,8 @@ import { purgeDeleted } from './trash';
  *
  * Single writer: HTTP requests and the cron only add jobs and nudge the alarm. Only
  * alarm() talks to Google, one tick at a time, each tick with a fresh request budget.
+ * The one exception is the calendar page (calendar/routes.ts): it reads and edits your own
+ * events while you wait, never the blocks and copies the jobs write.
  */
 export interface AlarmApi {
   get(): Promise<number | null>;
@@ -126,6 +128,7 @@ export class BrainCore {
       fetch: this.fetcher, now: this.now,
       rateLimit: (key, limit, windowMs) => this.rateLimit(key, limit, windowMs),
       countApi: (api) => this.countApi(api),
+      google: (budget) => this.google(budget),
     };
   }
 

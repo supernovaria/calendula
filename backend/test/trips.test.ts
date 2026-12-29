@@ -351,8 +351,55 @@ describe('round trips', () => {
     put('cafe', 'Cafe', T(31, '15:00'), T(31, '16:00'), CAFE);
     g.put('primary', { id: 'office', summary: 'Office', start: { dateTime: J('10:00') }, end: { dateTime: J('11:00') }, location: OFFICE });
   });
+  const confirm = (place = HAMBURG_HBF) => g.put('primary', {
+    id: 'marker', summary: 'Travel: Hamburg', location: place, start: { date: '2026-12-26' }, end: { date: '2027-01-01' },
+  });
+  const asks = () => core.needsYou.open().filter((n) => n.kind === 'trip_away_unconfirmed');
 
-  it('the trip back gets only its buffer; the days between are away at the arrival place', async () => {
+  it('being away in between is only suggested; the trip back still needs no block', async () => {
+    await settle();
+    expect(block('🚋 Leave for Dinner').description).toContain(`From: ${HOME}`);
+    expect(titles()).not.toContain(`🚋 Leave for ${BACK}`);
+    expect(asks()).toHaveLength(1);
+    expect(asks()[0]!.params).toMatchObject({ event_start: T(26, '10:00'), event_back: T(31, '10:00') });
+    // Dismissed stays dismissed.
+    core.needsYou.resolve(asks()[0]!.id);
+    await replan();
+    expect(asks()).toHaveLength(0);
+  });
+
+  it('confirming it with a "Travel:" event clears the question; deleting that asks again', async () => {
+    await settle();
+    confirm();
+    await replan();
+    expect(asks()).toHaveLength(0);
+    expect(block('🚋 Leave for Dinner').description).toContain(`From: ${HAMBURG_HBF}`);
+    g.put('primary', { id: 'marker', summary: 'Travel: Hamburg', status: 'cancelled', start: { date: '2026-12-26' }, end: { date: '2027-01-01' } });
+    await replan();
+    expect(asks()).toHaveLength(1);
+  });
+
+  it('a Buffer event changed or deleted in Google Calendar is how early to be for that trip', async () => {
+    confirm();
+    await settle();
+    const cal = [...g.createdCalendars].find(([, s]) => s === 'Travel (🤖)')![0];
+    const buf = block(`Buffer · ${FLIX}`);
+    g.put(cal, { ...buf, start: { dateTime: new Date(ms(T(26, '09:00'))).toISOString() } });
+    await replan();
+    expect(ms(block(`Buffer · ${FLIX}`).start.dateTime!)).toBe(ms(T(26, '09:00')));
+    expect(ms(block(`🚋 Leave for ${FLIX}`).end.dateTime!)).toBe(ms(T(26, '09:00')));
+    // It stays when the usual time for trains changes.
+    await patchTravel({ trip_buffers: { train: 15 } });
+    await replan();
+    expect(ms(block(`Buffer · ${FLIX}`).start.dateTime!)).toBe(ms(T(26, '09:00')));
+    expect(ms(block(`Buffer · ${BACK}`).start.dateTime!)).toBe(ms(T(31, '09:45')));
+    g.put(cal, { ...block(`Buffer · ${BACK}`), status: 'cancelled' });
+    await replan();
+    expect(titles()).not.toContain(`Buffer · ${BACK}`);
+  });
+
+  it('the trip back gets only its buffer; the days between are away at the confirmed place', async () => {
+    confirm();
     await settle();
     expect(titles()).toEqual([
       `🚋 Leave for ${FLIX}`, `Buffer · ${FLIX}`,
@@ -386,6 +433,30 @@ describe('round trips', () => {
     await settle();
     expect(titles()).toContain(`🚋 Leave for ${BACK}`);
     expect((await patchTravel({ trip_pair_days: 61 })).status).toBe(400);
+  });
+});
+
+describe('one trip’s own buffer', () => {
+  const buffers = () => core.sql.all<{ minutes: number; end_ms: number }>('SELECT minutes, end_ms FROM travel_trip_buffers');
+  const travelCal = () => g.calendar([...g.createdCalendars].find(([, s]) => s === 'Travel (🤖)')![0]);
+  it('moving the trip together with its Buffer event keeps the buffer', async () => {
+    put('flix', FLIX, T(26, '10:00'), T(26, '12:00'), SUEDKREUZ);
+    await settle();
+    const b = block(`Buffer · ${FLIX}`);
+    travelCal().events.get(b.id)!.event = { ...b, start: { dateTime: T(26, '08:35') }, end: { dateTime: T(26, '09:00') } };
+    put('flix', FLIX, T(26, '09:00'), T(26, '11:00'), SUEDKREUZ);
+    await replan();
+    expect(buffers()).toEqual([]);
+  });
+  it('follows the trip when it moves later, so it isn’t forgotten before the trip', async () => {
+    put('flix', FLIX, T(22, '10:00'), T(22, '12:00'), SUEDKREUZ);
+    await settle();
+    const b = block(`Buffer · ${FLIX}`);
+    travelCal().events.get(b.id)!.event = { ...b, start: { dateTime: T(22, '09:00') } };
+    await replan();
+    put('flix', FLIX, T(28, '10:00'), T(28, '12:00'), SUEDKREUZ);
+    await replan();
+    expect(buffers()).toEqual([{ minutes: 60, end_ms: ms(T(28, '12:00')) }]);
   });
 });
 

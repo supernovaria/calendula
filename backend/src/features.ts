@@ -1,6 +1,7 @@
 import type { Feature } from './brain/features';
 import { notificationsFeature } from './push/notify';
 import { travelFeature } from './travel/feature';
+import { calendarFeature } from './calendar/routes';
 import { invitationsFeature } from './invitations';
 import type { TravelInfoProvider } from './invitations/travel-info';
 import { goingWindow, travelInfoCalendars, travelLineFor } from './travel/summary';
@@ -17,4 +18,4 @@ const travelInfo: TravelInfoProvider = {
  * The features this installation runs. Build steps 4 (invitations) and 5 (travel)
  * add theirs here.
  */
-export const FEATURES: Feature[] = [notificationsFeature, travelFeature, invitationsFeature({ travelInfo })];
+export const FEATURES: Feature[] = [notificationsFeature, travelFeature, invitationsFeature({ travelInfo }), calendarFeature()];

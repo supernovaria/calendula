@@ -5,6 +5,8 @@
   --on: #1f1300;
   --tint: rgb(245 145 19 / 0.12);
   --mark-base: #f7941d;
+  --warn: #1f5fae;
+  --warn-tint: rgb(31 95 174 / 0.12);
 }
 [data-theme="nova"][data-mode="dark"] {
   --fill: #ff8a3d;
@@ -12,6 +14,8 @@
   --on: #140b05;
   --tint: rgb(255 138 61 / 0.15);
   --mark-base: #f7941d;
+  --warn: #7db8ff;
+  --warn-tint: rgb(125 184 255 / 0.15);
 }
 :root,
 [data-theme="geisha-girl"][data-mode="light"] {
@@ -20,6 +24,8 @@
   --on: #ffffff;
   --tint: rgb(190 42 46 / 0.12);
   --mark-base: #e4471b;
+  --warn: #9a6200;
+  --warn-tint: rgb(154 98 0 / 0.12);
 }
 [data-theme="geisha-girl"][data-mode="dark"] {
   --fill: #f0542f;
@@ -27,6 +33,8 @@
   --on: #140806;
   --tint: rgb(240 84 47 / 0.15);
   --mark-base: #e4471b;
+  --warn: #f2be4a;
+  --warn-tint: rgb(242 190 74 / 0.15);
 }
 [data-theme="pink-surprise"][data-mode="light"] {
   --fill: #d6577a;
@@ -34,6 +42,8 @@
   --on: #1f0a12;
   --tint: rgb(214 87 122 / 0.12);
   --mark-base: #f2b54a;
+  --warn: #9a6200;
+  --warn-tint: rgb(154 98 0 / 0.12);
 }
 [data-theme="pink-surprise"][data-mode="dark"] {
   --fill: #ec8fa0;
@@ -41,6 +51,8 @@
   --on: #1a0d10;
   --tint: rgb(236 143 160 / 0.15);
   --mark-base: #f2b54a;
+  --warn: #f2be4a;
+  --warn-tint: rgb(242 190 74 / 0.15);
 }
 [data-theme="sunset-buff"][data-mode="light"] {
   --fill: #e9a26c;
@@ -48,6 +60,8 @@
   --on: #2a1606;
   --tint: rgb(233 162 108 / 0.12);
   --mark-base: #f6c08e;
+  --warn: #1d6678;
+  --warn-tint: rgb(29 102 120 / 0.12);
 }
 [data-theme="sunset-buff"][data-mode="dark"] {
   --fill: #f6c59a;
@@ -55,6 +69,8 @@
   --on: #1c1208;
   --tint: rgb(246 197 154 / 0.15);
   --mark-base: #f6c08e;
+  --warn: #7fcfe0;
+  --warn-tint: rgb(127 207 224 / 0.15);
 }
 [data-theme="citrus-cocktail"][data-mode="light"] {
   --fill: #e6b400;
@@ -62,6 +78,8 @@
   --on: #1a1500;
   --tint: rgb(230 180 0 / 0.12);
   --mark-base: #f59e1b;
+  --warn: #5a4bc0;
+  --warn-tint: rgb(90 75 192 / 0.12);
 }
 [data-theme="citrus-cocktail"][data-mode="dark"] {
   --fill: #f7d231;
@@ -69,6 +87,8 @@
   --on: #141100;
   --tint: rgb(247 210 49 / 0.15);
   --mark-base: #f59e1b;
+  --warn: #b3a8ff;
+  --warn-tint: rgb(179 168 255 / 0.15);
 }
 [data-theme="greenheart-orange"][data-mode="light"] {
   --fill: #4e7f1e;
@@ -76,6 +96,8 @@
   --on: #ffffff;
   --tint: rgb(78 127 30 / 0.12);
   --mark-base: #f28a1c;
+  --warn: #b04a00;
+  --warn-tint: rgb(176 74 0 / 0.12);
 }
 [data-theme="greenheart-orange"][data-mode="dark"] {
   --fill: #b8d65a;
@@ -83,6 +105,8 @@
   --on: #111a05;
   --tint: rgb(184 214 90 / 0.15);
   --mark-base: #f28a1c;
+  --warn: #ff9f45;
+  --warn-tint: rgb(255 159 69 / 0.15);
 }
 [data-theme="snow-princess-slate"][data-mode="light"] {
   --fill: #4a5363;
@@ -90,6 +114,8 @@
   --on: #ffffff;
   --tint: rgb(74 83 99 / 0.12);
   --mark-base: #efdd8e;
+  --warn: #a14b00;
+  --warn-tint: rgb(161 75 0 / 0.12);
 }
 [data-theme="snow-princess-slate"][data-mode="dark"] {
   --fill: #e8e4d8;
@@ -97,6 +123,8 @@
   --on: #141414;
   --tint: rgb(232 228 216 / 0.15);
   --mark-base: #efdd8e;
+  --warn: #f0a24a;
+  --warn-tint: rgb(240 162 74 / 0.15);
 }
 
 /* Wide colour: same OKLCH hue and lightness, chroma +12 %, clipped to P3. Text colours stay sRGB. */

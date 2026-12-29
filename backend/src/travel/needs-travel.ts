@@ -31,7 +31,7 @@ import { getTravelTime, type TravelTimeResult, type TravelFreshness } from './ge
  *     (before, two events at one place chained whatever the gap, even days apart). Migration
  *     travel/0006 bumps `rev`.
  */
-export const DECISION_VERSION = 7;
+export const DECISION_VERSION = 8;
 
 /** Driving estimates are inflated by this factor when the chosen mode finds no route. */
 export const FALLBACK_INFLATION = 1.33;

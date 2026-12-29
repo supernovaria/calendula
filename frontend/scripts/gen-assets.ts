@@ -61,7 +61,7 @@ for (const id of THEME_IDS) {
     const sel = id === DEFAULT_THEME && mode === 'light'
       ? `:root,\n[data-theme="${id}"][data-mode="${mode}"]`
       : `[data-theme="${id}"][data-mode="${mode}"]`;
-    css += `${sel} {\n  --fill: ${fill.toLowerCase()};\n  --ink: ${ink.toLowerCase()};\n  --on: ${t[mode].on.toLowerCase()};\n  --tint: ${rgba(fill, TINT[mode])};\n  --mark-base: ${t.mark.base.toLowerCase()};\n}\n`;
+    css += `${sel} {\n  --fill: ${fill.toLowerCase()};\n  --ink: ${ink.toLowerCase()};\n  --on: ${t[mode].on.toLowerCase()};\n  --tint: ${rgba(fill, TINT[mode])};\n  --mark-base: ${t.mark.base.toLowerCase()};\n  --warn: ${t[mode].warn.toLowerCase()};\n  --warn-tint: ${rgba(t[mode].warn, TINT[mode])};\n}\n`;
     const wide = p3Boost(fill);
     p3 += `  ${sel.replace(/\n/g, '\n  ')} {\n    --fill: ${wide};\n    --tint: ${p3Alpha(wide, TINT[mode])};\n  }\n`;
   }

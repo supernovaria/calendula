@@ -11,7 +11,8 @@ import { isAllowedPushEndpoint, isValidP256, pushSubContext, sendPush, type Push
 import type { Activity, NeedsYou } from '../brain/activity';
 import type { BrainCore } from '../brain/brain-core';
 import type { Connections } from '../brain/connections';
-import { AppError } from '../brain/errors';
+import { AppError, type Budget } from '../brain/errors';
+import type { GoogleClient } from '../google/client';
 import type { Feature } from '../brain/features';
 import type { JobQueue } from '../brain/jobs';
 import type { Sql } from '../brain/sql';
@@ -25,6 +26,7 @@ import { Router } from './router';
 /**
  * The HTTP surface (UI-SPEC section 6). Handlers only read and write the brain's tables
  * and enqueue jobs; they never call the Google Calendar API. The exceptions are the
+ * calendar page (it shows and edits the calendar live: calendar/routes.ts), the
  * OAuth callback (it must exchange the code) and the push test (it must reach the push
  * service), both by nature request-driven.
  */
@@ -42,6 +44,8 @@ export interface ApiServices {
   now: () => number;
   rateLimit(key: string, limit: number, windowMs: number): boolean;
   countApi(api: string): void;
+  /** Google, for the calendar page's own requests only (calendar/routes.ts). */
+  google(budget: Budget): GoogleClient;
 }
 
 export interface ApiContext {

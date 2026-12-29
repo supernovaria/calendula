@@ -102,7 +102,7 @@ export class FakeGoogle {
     if (url.host === 'oauth2.googleapis.com') return this.token(String(init?.body ?? ''));
     if (url.host === 'www.googleapis.com' && url.pathname.startsWith('/calendar/v3/')) {
       const auth = new Headers(init?.headers).get('Authorization');
-      return this.calendarApi(method, url, init?.body ? JSON.parse(String(init.body)) : undefined, auth);
+      return this.calendarApi(method, url, init?.body ? JSON.parse(String(init.body)) : undefined, auth, new Headers(init?.headers).get('If-Match'));
     }
     if (url.host === 'fcm.googleapis.com') return new Response(null, { status: this.pushStatus });
     if (url.host === 'routes.googleapis.com' || url.host === 'maps.googleapis.com') return this.maps.handle(url, init, this.now());
@@ -139,7 +139,7 @@ export class FakeGoogle {
   /** sub -> the account's primary calendar ID (its email). Unset: "primary" is one shared calendar. */
   readonly primaryOf = new Map<string, string>();
   /** sub -> calendar list entries. Unset: the list is every calendar. */
-  readonly calendarLists = new Map<string, Array<{ id: string; summary?: string; accessRole: string; primary?: boolean }>>();
+  readonly calendarLists = new Map<string, Array<{ id: string; summary?: string; accessRole: string; primary?: boolean; selected?: boolean }>>();
   /** iCal feeds served at these URLs. */
   readonly feeds = new Map<string, { body: string; status?: number }>();
   /** Clock for `updated`; tests set it to their own clock. */
@@ -227,7 +227,7 @@ export class FakeGoogle {
     }
   }
 
-  private calendarApi(method: string, url: URL, body: Partial<CalendarEvent> | undefined, auth: string | null): Response {
+  private calendarApi(method: string, url: URL, body: Partial<CalendarEvent> | undefined, auth: string | null, ifMatch: string | null = null): Response {
     const sub = this.subOf(auth);
     const path = url.pathname.replace('/calendar/v3', '');
     if (path === '/calendars' && method === 'POST') {
@@ -253,6 +253,17 @@ export class FakeGoogle {
       if (sub && this.calendarLists.has(sub)) return jsonRes({ items: this.calendarLists.get(sub) });
       return jsonRes({ items: [...this.calendars.keys()].map((id) => ({ id, accessRole: 'owner', primary: id === 'primary' })) });
     }
+    const mv = path.match(/^\/calendars\/([^/]+)\/events\/([^/]+)\/move$/);
+    if (mv && method === 'POST') {
+      const [src, dst] = [this.calendar(this.resolve(decodeURIComponent(mv[1]!), sub)), this.calendar(this.resolve(url.searchParams.get('destination')!, sub))];
+      const e = src.events.get(decodeURIComponent(mv[2]!));
+      if (!e) return jsonRes({ error: { errors: [{ reason: 'notFound' }] } }, 404);
+      if (e.event.recurringEventId) return jsonRes({ error: { errors: [{ reason: 'cannotMoveInstance' }] } }, 400);
+      src.events.delete(e.event.id);
+      this.version++;
+      dst.events.set(e.event.id, { ...e, version: this.version });
+      return jsonRes(withEtag(e.event, this.version));
+    }
     const m = path.match(/^\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/);
     if (!m) return jsonRes({ error: { errors: [{ reason: 'notFound' }] } }, 404);
     const calId = this.resolve(decodeURIComponent(m[1]!), sub);
@@ -272,11 +283,24 @@ export class FakeGoogle {
     }
     const stored = eventId ? cal.events.get(eventId) ?? this.materialize(cal, eventId) : undefined;
     if (!stored) return jsonRes({ error: { errors: [{ reason: 'notFound' }] } }, 404);
-    if (method === 'GET') return jsonRes(stored.event);
+    if (method === 'GET') return jsonRes(withEtag(stored.event, stored.version));
     if (method === 'PATCH') {
+      if (ifMatch && ifMatch !== `"${stored.version}"`) return jsonRes({ error: { errors: [{ reason: 'conditionNotMet' }] } }, 412);
       this.version++;
       const before = stored.event;
       stored.event = { ...stored.event, ...body, updated: new Date(this.now()).toISOString() };
+      // Like Google: null clears a value, also inside start and end.
+      for (const k of ['start', 'end'] as const) if (body?.[k]) stored.event[k] = Object.fromEntries(Object.entries({ ...before[k], ...body[k] }).filter(([, v]) => v !== null));
+      // Like Google: a clock time with a zone comes back as that moment.
+      for (const k of ['start', 'end'] as const) {
+        const t = stored.event[k];
+        if (t?.dateTime && t.timeZone && !/(Z|[+-]\d\d:\d\d)$/.test(t.dateTime)) stored.event[k] = { ...t, dateTime: new Date(zonedMs(t.dateTime, t.timeZone)).toISOString().replace('.000', '') };
+      }
+      if (body?.reminders) {
+        const r = Object.fromEntries(Object.entries({ ...before.reminders, ...body.reminders }).filter(([, v]) => v !== null)) as NonNullable<typeof before.reminders>;
+        if (r.useDefault && r.overrides?.length) return jsonRes({ error: { errors: [{ reason: 'cannotUseDefaultRemindersAndSpecifyOverride' }] } }, 400);
+        stored.event.reminders = r;
+      }
       stored.version = this.version;
       // Like Google: moving a series or changing its pattern drops its changed weeks, answers included.
       const reshaped = !!before.recurrence && ['start', 'end', 'recurrence'].some((k) => k in (body ?? {}));
@@ -284,7 +308,7 @@ export class FakeGoogle {
       const masterId = stored.event.recurringEventId;
       if (masterId) this.mirrorInstance(calId, masterId, eventId!);
       else this.mirror(calId, eventId!, reshaped);
-      return jsonRes(stored.event);
+      return jsonRes(withEtag(stored.event, stored.version));
     }
     if (method === 'DELETE') {
       if (stored.event.status === 'cancelled') return jsonRes({ error: { errors: [{ reason: 'deleted' }] } }, 410);
@@ -349,11 +373,13 @@ export class FakeGoogle {
     const nextSyncToken = more ? undefined : `st:${calId}:${snapshot}:${++this.tokenSerial}`;
     if (nextSyncToken) this.issued.push(nextSyncToken);
     return jsonRes({
-      items: page.map((e) => (q.get('fields')?.includes('items(id)') ? { id: e.id } : e)),
+      items: page.map((e) => (q.get('fields')?.includes('items(id)') ? { id: e.id } : withEtag(e, cal.events.get(e.id)?.version ?? 0))),
       ...(more ? { nextPageToken: `pt:${offset + size}:${since}:${snapshot}` } : { nextSyncToken }),
     });
   }
 }
+
+const withEtag = (e: CalendarEvent, version: number): CalendarEvent => ({ ...e, etag: `"${version}"` });
 
 export interface LatLng { lat: number; lng: number }
 
@@ -477,4 +503,12 @@ function expand(master: CalendarEvent, min: number, max: number, limit: number):
 
 function jsonRes(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+/** "2027-01-04T10:00:00" on the clock of a zone, as a moment. */
+function zonedMs(local: string, zone: string): number {
+  const asUtc = Date.parse(`${local}Z`);
+  const wall = (ms: number) => Date.parse(`${new Date(ms).toLocaleString('sv-SE', { timeZone: zone }).replace(' ', 'T')}Z`);
+  const first = asUtc - (wall(asUtc) - asUtc);
+  return first - (wall(first) - asUtc);
 }

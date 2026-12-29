@@ -17,9 +17,9 @@ import { decideLeg, FALLBACK_INFLATION, GeocodeFailedError, normalizeAddress } f
 import { applyGapVerdicts, baseEventContext, buildGapPlan, resolveGaps, type GapDescriptor, type PlannerDeps, type PlannerKind } from './planner';
 import { classifyEvent, type EventKind, type OverrideMode } from './trip';
 import { upcomingCtx, type UpcomingView } from './upcoming';
-import { pairTrips } from './trip-pairs';
+import { pairTrips, type TripPair } from './trip-pairs';
 import { activePeriods, calCtx, loadSettings, plannerUser, routingPrefs, travelCalendarId, type TravelSettings } from './settings';
-import { endOfDayInTimezone, isoWithOffset, localDateStr, localMinutesSinceMidnight } from './timezone';
+import { endOfDayInTimezone, isoWithOffset, localDateStr, localMinutesSinceMidnight, subtractOneDay } from './timezone';
 import type { TravelUser } from './types';
 import type { ReasonCode } from '../api/reasons';
 import { hasVideoLink, isWorkEvent, readCalendars } from './work';
@@ -67,6 +67,8 @@ export interface BlockRow {
   out_fp: string | null;
   ret_fp: string | null;
   buf_fp: string | null;
+  /** Length of the buffer block as written. */
+  buf_minutes: number | null;
   departure_ms: number | null;
   rev: number;
   error_code: string | null;
@@ -286,6 +288,9 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
 
   const overrides = new Map(ctx.sql.all<{ event_key: string; mode: OverrideMode }>(
     'SELECT event_key, mode FROM travel_overrides').map((r) => [r.event_key, r.mode]));
+  if (opts.full) await adoptBufferEdits(ctx, opts.toMs, new Map(listed.map((l) => [l.key, Date.parse(l.ev.start?.dateTime ?? '')])));
+  const tripBuffers = new Map(ctx.sql.all<{ event_key: string; minutes: number }>(
+    'SELECT event_key, minutes FROM travel_trip_buffers').map((r) => [r.event_key, r.minutes]));
   const seen = new Set<string>();
   /** Work events, and whether they're at the work address (no place of their own, or one no map finds). */
   const work = new Map<string, { atWorkAddress: boolean }>();
@@ -361,8 +366,9 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   const plannerEvents = eligible.map(({ l }) => ({ ...l.ev, id: l.key, summary: l.key }));
   const kinds = new Map<string, PlannerKind>(eligible.map(({ l, kind }) => [l.key, { noReturn: kind.noReturn, arrival: kind.arrival }]));
 
-  // Round trips: away in between (a time away at the arrival place), and the trip back needs
-  // no block from home. Geocodes are cached, so this costs little after the first run.
+  // Round trips: the trip back needs no block from home. Being away in between is only
+  // suggested (needs you, and a "?" on the calendar page): nothing counts until there is a
+  // "Travel:" event or a time away. Geocodes are cached, so this costs little after the first run.
   const pairGuard = new Guard();
   const pairs = await pairTrips(
     eligible.filter(({ kind }) => kind.trip).map(({ l, kind }) => ({
@@ -382,20 +388,11 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   );
   pairGuard.check();
   const awayBack = new Set(pairs.map((p) => p.back.key));
-  const periods = [...trips];
-  for (const p of pairs) {
-    const from = new Date(p.out.endMs);
-    const to = new Date(p.back.startMs);
-    const hhmm = (d: Date) => {
-      const m = localMinutesSinceMidnight(d, tz);
-      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    };
-    // Manual periods come first in resolveEffectiveAddress, so a time away you added still wins.
-    periods.push({
-      id: -periods.length - 1, start_date: localDateStr(from, tz), end_date: localDateStr(to, tz),
-      address: p.place, label: null, custom_start: hhmm(from), custom_end: hhmm(to),
-    });
-  }
+  const periods = trips;
+  if (opts.full) suggestAway(ctx, pairs, tz, [
+    ...trips.map((t) => [t.start_date, t.end_date] as [string, string]),
+    ...markers.map((m) => [m.start.date!, subtractOneDay(m.end.date!)] as [string, string]),
+  ]);
   const plan = buildGapPlan(plannerEvents, user, periods, markers, tz, kinds);
 
   const toProcess = eligible.filter(({ l }) =>
@@ -419,6 +416,7 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
     try {
       const view = await processOne(ctx, s, geo, {
         l, maybe, kind, context, titles, fresh: fresh.has(l.key), threshold, awayBack: awayBack.has(l.key),
+        tripBuffer: tripBuffers.get(l.key) ?? null,
       }, result);
       result.processed.add(l.key);
       await upcoming(l, view);
@@ -447,8 +445,88 @@ export async function runPlan(ctx: TravelCtx, opts: RunOptions): Promise<RunResu
   }
   ctx.sql.run('DELETE FROM travel_upcoming WHERE end_ms <= ?', now);
   ctx.sql.run('DELETE FROM travel_overrides WHERE end_ms <= ?', now);
+  ctx.sql.run('DELETE FROM travel_trip_buffers WHERE end_ms <= ?', now);
+  ctx.sql.run('DELETE FROM travel_quiet WHERE end_ms <= ?', now);
   return result;
 }
+
+/**
+ * You changed a trip's Buffer event in Google Calendar (longer, shorter, or deleted): that
+ * becomes how early to be for this trip, instead of being written over. Compared with the
+ * length we last wrote, so our own changes never count as yours; a trip that moved, with its
+ * Buffer event or without, hasn't changed how early you want to be.
+ */
+async function adoptBufferEdits(ctx: TravelCtx, toMs: number, starts: Map<string, number>): Promise<void> {
+  const now = ctx.now();
+  const rows = ctx.sql.all<BlockRow>(
+    'SELECT * FROM travel_blocks WHERE buf_fp IS NOT NULL AND buf_minutes IS NOT NULL AND start_ms > ? AND start_ms <= ?', now, toMs);
+  for (const slot of ['main', 'maybe'] as const) {
+    const byId = new Map<string, BlockRow>();
+    for (const row of rows) if (row.slot === slot) byId.set((await blockIds(ctx, row.event_key))[2], row);
+    const calId = byId.size ? await travelCalendarId(ctx.sql, ctx.keys, slot) : null;
+    if (!calId) continue;
+    let pageToken: string | undefined;
+    do {
+      const page = await ctx.google.listEvents('main', calId, {
+        timeMin: new Date(now).toISOString(), timeMax: new Date(toMs + LOOKBACK_MS).toISOString(),
+        singleEvents: 'true', showDeleted: 'true', maxResults: '2500', ...(pageToken ? { pageToken } : {}),
+      }).catch((err: unknown) => {
+        if (httpStatusOf(err) === 404) return null; // the calendar was deleted: the next write notices and starts over
+        throw err;
+      });
+      for (const ev of page?.items ?? []) {
+        const row = byId.get(ev.id);
+        if (!row) continue;
+        let minutes: number;
+        if (ev.status === 'cancelled') minutes = 0;
+        else if (ev.start?.dateTime) {
+          const before = (start: number) => Math.round((start - Date.parse(ev.start.dateTime!)) / 60_000);
+          if (before(row.start_ms) === row.buf_minutes) continue;
+          minutes = before(starts.get(row.event_key) || row.start_ms);
+        } else continue;
+        if (minutes === row.buf_minutes || minutes < 0 || minutes > MAX_TRIP_BUFFER_MINUTES) continue;
+        setTripBuffer(ctx, row.event_key, minutes, row.start_ms, row.end_ms);
+        log.info('travel_buffer_adopted', { event_ref: row.event_key.slice(0, 16), minutes });
+      }
+      pageToken = page?.nextPageToken;
+    } while (pageToken);
+  }
+}
+
+export const MAX_TRIP_BUFFER_MINUTES = 600;
+
+/** How early to be for one trip; null = the usual for its kind. */
+export function setTripBuffer(s: Pick<FeatureContext, 'sql'>, key: string, minutes: number | null, startMs: number, endMs: number): void {
+  if (minutes === null) s.sql.run('DELETE FROM travel_trip_buffers WHERE event_key = ?', key);
+  else s.sql.run(
+    `INSERT INTO travel_trip_buffers (event_key, minutes, start_ms, end_ms) VALUES (?, ?, ?, ?)
+     ON CONFLICT(event_key) DO UPDATE SET minutes = excluded.minutes, start_ms = excluded.start_ms, end_ms = excluded.end_ms`,
+    key, minutes, startMs, endMs);
+}
+
+/**
+ * Two trips that make you away in between, and nothing that says so: ask, once per pair.
+ * An item whose trips changed, or that you confirmed, goes away by itself.
+ */
+function suggestAway(ctx: TravelCtx, pairs: TripPair[], tz: string, known: Array<[string, string]>): void {
+  const wanted = new Map<string, Record<string, string | number>>();
+  for (const p of pairs) {
+    if (p.back.startMs <= ctx.now()) continue;
+    const [from, to] = [localDateStr(new Date(p.out.endMs), tz), localDateStr(new Date(p.back.startMs), tz)];
+    if (known.some(([a, b]) => a <= to && b >= from)) continue;
+    if (ctx.sql.one('SELECT 1 AS x FROM travel_quiet WHERE event_key = ?', p.out.key)) continue;
+    const params = {
+      event_start: isoWithOffset(p.out.startMs, tz), event_back: isoWithOffset(p.back.startMs, tz), event_ref: p.out.key.slice(0, 16),
+    };
+    wanted.set(JSON.stringify(params), params);
+  }
+  // Deleted rather than resolved: "resolved" means you dismissed it, which must stick.
+  for (const item of ctx.needsYou.open()) {
+    if (item.kind === AWAY_KIND && !wanted.has(JSON.stringify(item.params))) ctx.sql.run('DELETE FROM needs_you WHERE id = ?', item.id);
+  }
+  for (const params of wanted.values()) if (!ctx.needsYou.raisedSince(AWAY_KIND, params, 0)) ctx.needsYou.add(AWAY_KIND, params);
+}
+export const AWAY_KIND = 'trip_away_unconfirmed';
 
 async function saveUpcoming(ctx: FeatureContext, l: Listed, view: UpcomingView): Promise<void> {
   ctx.sql.run(
@@ -457,9 +535,13 @@ async function saveUpcoming(ctx: FeatureContext, l: Listed, view: UpcomingView):
        view_sealed = excluded.view_sealed, seen_at = excluded.seen_at`,
     l.key, Date.parse(l.ev.start.dateTime!), Date.parse(l.ev.end.dateTime!),
     await sealJson(ctx.keys, view, upcomingCtx(l.key)), ctx.now()
-  );  // An override follows its event when it moves, so it's purged when the event has passed.
-  ctx.sql.run('UPDATE travel_overrides SET start_ms = ?, end_ms = ? WHERE event_key = ?',
-    Date.parse(l.ev.start.dateTime!), Date.parse(l.ev.end.dateTime!), l.key);
+  );
+  // What you chose for an event follows it when it moves, so it's purged when the event has passed.
+  const [start, end] = [Date.parse(l.ev.start.dateTime!), Date.parse(l.ev.end.dateTime!)];
+  for (const table of ['travel_overrides', 'travel_trip_buffers']) {
+    ctx.sql.run(`UPDATE ${table} SET start_ms = ?, end_ms = ? WHERE event_key = ?`, start, end, l.key);
+  }
+  ctx.sql.run('UPDATE travel_quiet SET end_ms = MAX(end_ms, ?) WHERE event_key = ?', end, l.key);
 }
 
 interface ProcessInput {
@@ -468,6 +550,8 @@ interface ProcessInput {
   kind: EventKind;
   /** The trip back of a round trip: you're already at its start, so no outbound block. */
   awayBack: boolean;
+  /** How early to be for this one trip, when you set it; null = the usual for its kind. */
+  tripBuffer: number | null;
   context: EventProcessContext;
   titles: Map<string, string>;
   fresh: boolean;
@@ -489,7 +573,7 @@ async function processOne(ctx: TravelCtx, s: TravelSettings, geo: GeoService, i:
   const freshness = i.fresh ? { maxTravelAgeSeconds: FRESH_MAX_AGE_S } : undefined;
   const row = getRow(ctx, key);
   // A trip: arrive its buffer early (instead of the normal buffer), optionally shown as its own event.
-  const trip = kind.trip ? { category: kind.trip.category, bufferSeconds: s.trip_buffers[kind.trip.category] * 60 } : undefined;
+  const trip = kind.trip ? { category: kind.trip.category, bufferSeconds: (i.tripBuffer ?? s.trip_buffers[kind.trip.category]) * 60 } : undefined;
   const reasons: UpcomingView['reasons'] = { outbound: null, return: null };
   const modes: NonNullable<UpcomingView['modes']> = { outbound: null, return: null };
 
@@ -549,6 +633,9 @@ async function processOne(ctx: TravelCtx, s: TravelSettings, geo: GeoService, i:
   if (!row || row.start_ms !== startMs) scheduleRechecks(ctx, key, startMs);
 
   const legs: Leg[] = ['out', 'ret', 'buf'];
+  const bufMinutes = bodies.buf && trip ? Math.round(trip.bufferSeconds / 60) : null;
+  // Only what the Buffer event really shows: anything else would later look like your edit.
+  let shownBuffer = row?.buf_minutes ?? null;
   if (legs.some((leg) => next[leg] !== cur[leg])) {
     const [outId, retId, bufId] = await blockIds(ctx, key);
     const ids: Record<Leg, string> = { out: outId, ret: retId, buf: bufId };
@@ -572,14 +659,18 @@ async function processOne(ctx: TravelCtx, s: TravelSettings, geo: GeoService, i:
         throw err;
       }
       cur[leg] = next[leg];
+      if (leg === 'buf') shownBuffer = bufMinutes;
       // Save after each write, so a budget cut between the legs doesn't redo the earlier ones.
       saveRow(ctx, {
         key, startMs: row?.start_ms ?? startMs, endMs: row?.end_ms ?? endMs, slot, fps: cur,
-        departureMs: row ? row.departure_ms : null, rev: row?.rev ?? s.rev, fresh: false, row,
+        departureMs: row ? row.departure_ms : null, rev: row?.rev ?? s.rev, fresh: false, row, bufMinutes: shownBuffer,
       });
     }
   }
-  saveRow(ctx, { key, startMs, endMs, slot, fps: next, departureMs, rev: s.rev, fresh: i.fresh, row });
+  saveRow(ctx, {
+    key, startMs, endMs, slot, fps: next, departureMs, rev: s.rev, fresh: i.fresh, row,
+    bufMinutes,
+  });
 
   // "Leave time changed by more than X min", for changes in the world (transit, a trip
   // before it), not for a settings change that shifts every block at once, nor for an
@@ -605,16 +696,17 @@ async function processOne(ctx: TravelCtx, s: TravelSettings, geo: GeoService, i:
 
 function saveRow(ctx: FeatureContext, r: {
   key: string; startMs: number; endMs: number; slot: 'main' | 'maybe'; fps: Fps;
-  departureMs: number | null; rev: number; fresh: boolean; row: BlockRow | null;
+  departureMs: number | null; rev: number; fresh: boolean; row: BlockRow | null; bufMinutes: number | null;
 }): void {
   const now = ctx.now();
   ctx.sql.run(
-    `INSERT INTO travel_blocks (event_key, start_ms, end_ms, slot, out_fp, ret_fp, buf_fp, departure_ms, rev, error_code, checked_at, fresh_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+    `INSERT INTO travel_blocks (event_key, start_ms, end_ms, slot, out_fp, ret_fp, buf_fp, departure_ms, rev, error_code, checked_at, fresh_at, buf_minutes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
      ON CONFLICT(event_key) DO UPDATE SET start_ms = excluded.start_ms, end_ms = excluded.end_ms, slot = excluded.slot,
        out_fp = excluded.out_fp, ret_fp = excluded.ret_fp, buf_fp = excluded.buf_fp, departure_ms = excluded.departure_ms, rev = excluded.rev,
-       error_code = NULL, checked_at = excluded.checked_at, fresh_at = COALESCE(excluded.fresh_at, travel_blocks.fresh_at)`,
-    r.key, r.startMs, r.endMs, r.slot, r.fps.out, r.fps.ret, r.fps.buf, r.departureMs, r.rev, now, r.fresh ? now : null
+       error_code = NULL, checked_at = excluded.checked_at, fresh_at = COALESCE(excluded.fresh_at, travel_blocks.fresh_at),
+       buf_minutes = excluded.buf_minutes`,
+    r.key, r.startMs, r.endMs, r.slot, r.fps.out, r.fps.ret, r.fps.buf, r.departureMs, r.rev, now, r.fresh ? now : null, r.bufMinutes
   );
 }
 

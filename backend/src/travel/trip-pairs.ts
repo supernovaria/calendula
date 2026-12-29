@@ -4,8 +4,8 @@ import { normalizeAddress } from './needs-travel';
 /**
  * Round trips: "🚆 Berlin Südkreuz → Hamburg Hbf" on the 26th and "🚆 Hamburg Hbf → Berlin Südkreuz"
  * on the 31st mean you're away in between. The second trip leaves from where the first one
- * arrived, so it needs no block from home, and the days between count as time away at the
- * arrival place (like a "Travel:" marker).
+ * arrived, so it needs no block from home. That you're away in between is only suggested
+ * (run.ts suggestAway) until you confirm it with a time away.
  *
  * Two trips pair when, with no other trip between them:
  *  - the second departs (its location) from roughly where the first arrives: the same name

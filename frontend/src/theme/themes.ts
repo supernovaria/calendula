@@ -16,9 +16,14 @@ export const MODES: Mode[] = ['auto', 'light', 'dark'];
 export interface ThemeDef {
   id: ThemeId;
   name: string;
-  light: { fill: string; ink: string; on: string };
+  /**
+   * `warn` marks what needs you (an unfinished event, an account to reconnect). It must stand
+   * out from the accent: amber for red and pink, the marigold's orange for green, and the
+   * opposite side of the wheel for the orange and yellow themes.
+   */
+  light: { fill: string; ink: string; on: string; warn: string };
   /** In dark mode ink = fill. */
-  dark: { fill: string; on: string };
+  dark: { fill: string; on: string; warn: string };
   mark: {
     /** The real flower's base colour (start of the gradient). */
     base: string;
@@ -34,44 +39,44 @@ export interface ThemeDef {
 export const THEMES: Record<ThemeId, ThemeDef> = {
   nova: {
     id: 'nova', name: 'Nova',
-    light: { fill: '#F59113', ink: '#A85200', on: '#1f1300' },
-    dark: { fill: '#FF8A3D', on: '#140b05' },
+    light: { fill: '#F59113', ink: '#A85200', on: '#1f1300', warn: '#1f5fae' },
+    dark: { fill: '#FF8A3D', on: '#140b05', warn: '#7db8ff' },
     mark: { base: '#F7941D', centre: '#A9470C' },
   },
   'geisha-girl': {
     id: 'geisha-girl', name: 'Geisha Girl',
-    light: { fill: '#BE2A2E', ink: '#BE2A2E', on: '#ffffff' },
-    dark: { fill: '#F0542F', on: '#140806' },
+    light: { fill: '#BE2A2E', ink: '#BE2A2E', on: '#ffffff', warn: '#9a6200' },
+    dark: { fill: '#F0542F', on: '#140806', warn: '#f2be4a' },
     mark: { base: '#E4471B', centre: '#7E2410' },
   },
   'pink-surprise': {
     id: 'pink-surprise', name: 'Pink Surprise',
-    light: { fill: '#D6577A', ink: '#A63A5E', on: '#1f0a12' },
-    dark: { fill: '#EC8FA0', on: '#1a0d10' },
+    light: { fill: '#D6577A', ink: '#A63A5E', on: '#1f0a12', warn: '#9a6200' },
+    dark: { fill: '#EC8FA0', on: '#1a0d10', warn: '#f2be4a' },
     mark: { base: '#F2B54A', centre: '#C8642E' },
   },
   'sunset-buff': {
     id: 'sunset-buff', name: 'Sunset Buff',
-    light: { fill: '#E9A26C', ink: '#8C4B1E', on: '#2a1606' },
-    dark: { fill: '#F6C59A', on: '#1c1208' },
+    light: { fill: '#E9A26C', ink: '#8C4B1E', on: '#2a1606', warn: '#1d6678' },
+    dark: { fill: '#F6C59A', on: '#1c1208', warn: '#7fcfe0' },
     mark: { base: '#F6C08E', centre: '#93412A' },
   },
   'citrus-cocktail': {
     id: 'citrus-cocktail', name: 'Citrus Cocktail',
-    light: { fill: '#E6B400', ink: '#7F6300', on: '#1a1500' },
-    dark: { fill: '#F7D231', on: '#141100' },
+    light: { fill: '#E6B400', ink: '#7F6300', on: '#1a1500', warn: '#5a4bc0' },
+    dark: { fill: '#F7D231', on: '#141100', warn: '#b3a8ff' },
     mark: { base: '#F59E1B', centre: '#B8650C' },
   },
   'greenheart-orange': {
     id: 'greenheart-orange', name: 'Greenheart Orange',
-    light: { fill: '#4E7F1E', ink: '#447019', on: '#ffffff' },
-    dark: { fill: '#B8D65A', on: '#111a05' },
+    light: { fill: '#4E7F1E', ink: '#447019', on: '#ffffff', warn: '#b04a00' },
+    dark: { fill: '#B8D65A', on: '#111a05', warn: '#ff9f45' },
     mark: { base: '#F28A1C', centre: '#A9C83C', hold: 0.45, reach: 0.85 },
   },
   'snow-princess-slate': {
     id: 'snow-princess-slate', name: 'Snow Princess & Slate',
-    light: { fill: '#4A5363', ink: '#4A5363', on: '#ffffff' },
-    dark: { fill: '#E8E4D8', on: '#141414' },
+    light: { fill: '#4A5363', ink: '#4A5363', on: '#ffffff', warn: '#a14b00' },
+    dark: { fill: '#E8E4D8', on: '#141414', warn: '#f0a24a' },
     mark: { base: '#EFDD8E', centre: '#3D3326', petal: '#F8F4E8', edgeLight: '#d8d0b4' },
   },
 };

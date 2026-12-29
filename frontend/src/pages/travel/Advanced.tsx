@@ -80,7 +80,7 @@ function AdvancedBody({ travel }: { travel: TravelState }) {
             <Slider label="Round trip: way back within" value={t.trip_pair_days} min={0} max={60} unit="days"
               pending={!!travel.saving.trip_pair_days} onChange={(v) => void travel.save('trip_pair_days', () => ({ trip_pair_days: v }))} />
             <HintQ section="round-trips" error={travel.errors.trip_pair_days}
-              hint={t.trip_pair_days === 0 ? 'Trips are never paired: each way gets a block from home.' : 'You’re away in between; the trip back gets no block from home. 0 turns it off.'} />
+              hint={t.trip_pair_days === 0 ? 'Trips are never paired: each way gets a block from home.' : 'The trip back gets no block from home, and Calendula asks whether you’re away in between. 0 turns it off.'} />
           </div>
         </div>
       </div>

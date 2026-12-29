@@ -1,4 +1,4 @@
-/* Design tokens (docs/UI-DESIGN.md section 3). Accent tokens per theme: themes.generated.css. */
+/* Design tokens (docs/UI-DESIGN.md section 3). Accent and warning tokens per theme: themes.generated.css. */
 :root,
 [data-mode="light"] {
   /* Small headings and control labels: the accent, dimmed toward the text colour. */
@@ -15,8 +15,6 @@
   --overlay: rgb(24 24 27 / .28);
   --raised-shadow: 0 8px 28px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .06);
   --hover: rgb(24 24 27 / .045);
-  --warn: #a14b00;
-  --warn-tint: rgb(219 112 0 / .12);
   --danger: #b8232a;
   --danger-tint: rgb(192 38 45 / .09);
 }
@@ -33,8 +31,6 @@
   --overlay: rgb(0 0 0 / .55);
   --raised-shadow: 0 8px 28px rgb(0 0 0 / .5);
   --hover: rgb(255 255 255 / .05);
-  --warn: #f0a24a;
-  --warn-tint: rgb(240 162 74 / .14);
   --danger: #ff7a70;
   --danger-tint: rgb(255 122 112 / .13);
 }

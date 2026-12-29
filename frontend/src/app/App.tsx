@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { PAGES, SUBPAGES } from '../pages';
+import { CALENDAR, MENU, PAGES, SUBPAGES } from '../pages';
 import { activePage, hrefFor, isStackPath, matchSubPage, navigate, pageIdFor, path, type PageDef } from './router';
 import { Icon } from '../components/icons';
 import { Mark } from '../components/Mark';
@@ -35,14 +35,16 @@ export function App() {
   const setup = p === SETUP_PATH;
   // The demo opens on "Your calendar": what Calendula puts into Google Calendar.
   const calendar = demo && p === CALENDAR_PATH;
-  const sub = setup || calendar || isStackPath(PAGES, p) ? null : matchSubPage(SUBPAGES, p);
-  const selected = setup ? 'setup' : calendar ? 'calendar' : sub ? sub.def.parent : activePage.value;
+  // The real calendar: outside the stack, it fills the window (pages/calendar-editor).
+  const editor = !demo && (p === CALENDAR.path || p.startsWith(`${CALENDAR.path}/`));
+  const sub = setup || calendar || editor || isStackPath(PAGES, p) ? null : matchSubPage(SUBPAGES, p);
+  const selected = setup ? 'setup' : calendar || editor ? 'calendar' : sub ? sub.def.parent : activePage.value;
 
   // Unknown paths fall back to the Overview.
   useEffect(() => {
-    if (!setup && !calendar && !sub && !isStackPath(PAGES, p)) navigate(PAGES[0]!.path, { replace: true });
+    if (!setup && !calendar && !editor && !sub && !isStackPath(PAGES, p)) navigate(PAGES[0]!.path, { replace: true });
     if (p === '/') navigate(demo ? CALENDAR_PATH : PAGES[0]!.path, { replace: true });
-  }, [p, sub, setup, calendar]);
+  }, [p, sub, setup, calendar, editor]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,7 +59,7 @@ export function App() {
       if (paletteOpen.value) return;
       if (e.key === '?') { e.preventDefault(); shortcutsOpen.value = !shortcutsOpen.value; return; }
       if (shortcutsOpen.value) return; // the overlay is modal: nothing moves behind it
-      const page = PAGES.find((x) => x.key === e.key);
+      const page = MENU.find((x) => x.key === e.key);
       if (page) { e.preventDefault(); navigate(page.path); }
     };
     window.addEventListener('keydown', onKey);
@@ -68,7 +70,7 @@ export function App() {
     <div class="shell">
       <DesktopNav selected={selected} />
       <main class="main">
-        {setup || calendar ? (
+        {editor ? <CALENDAR.component /> : setup || calendar ? (
           <div class="subpage" key={p}>
             <div class="content">{setup ? <Setup /> : <><YourCalendar /><GrowFooter /></>}</div>
           </div>
@@ -205,7 +207,7 @@ function DesktopNav({ selected }: { selected: string }) {
           <span class="menu-label">Your calendar</span>
         </a>
       )}
-      {PAGES.map((def) => {
+      {MENU.map((def) => {
         const on = def.id === selected;
         return (
           <a key={def.id} href={hrefFor(def.path)} class={on ? 'menu-item is-on' : 'menu-item'} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
@@ -238,7 +240,7 @@ function TabBar({ selected }: { selected: string }) {
           Calendar
         </a>
       )}
-      {PAGES.map((def) => {
+      {MENU.map((def) => {
         const on = def.id === selected;
         return (
           <a key={def.id} href={hrefFor(def.path)} class={on ? 'tab is-on' : 'tab'} aria-current={on ? 'page' : undefined} onClick={(e) => go(e, def)}>
@@ -290,7 +292,7 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
   const extras = extraSearchItems.value;
   const items = useMemo(() => {
     const all: Array<SearchItem & { words: string }> = [
-      ...PAGES.map((d) => ({ label: d.title, hint: `Page · ${d.key}`, path: d.path, words: [d.title, ...(d.keywords ?? [])].join(' ') })),
+      ...MENU.map((d) => ({ label: d.title, hint: `Page · ${d.key}`, path: d.path, words: [d.title, ...(d.keywords ?? [])].join(' ') })),
       ...SUBPAGES.filter((s) => s.title).map((s) => ({ label: s.title!, hint: PAGES.find((x) => x.id === s.parent)?.title ?? '', path: s.pattern, words: [s.title!, ...(s.keywords ?? [])].join(' ') })),
       ...extras.map((i) => ({ ...i, words: i.label })),
     ];
@@ -343,7 +345,7 @@ function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box);
   const rows: Array<[string, string]> = [
-    ...PAGES.map((d): [string, string] => [d.key, d.title]),
+    ...MENU.map((d): [string, string] => [d.key, d.title]),
     ['Ctrl K', 'Search'],
     ['Ctrl Z', 'Undo the last change (while offered)'],
     ['?', 'Show these shortcuts'],

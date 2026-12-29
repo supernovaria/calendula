@@ -9,11 +9,13 @@ export interface EventAttendee {
   email?: string;
   self?: boolean;
   organizer?: boolean;
+  resource?: boolean;
   responseStatus?: 'needsAction' | 'declined' | 'tentative' | 'accepted';
 }
 
 export interface CalendarEvent {
   id: string;
+  etag?: string;
   /** Injected by our code to remember which calendar an event came from; not from the API. */
   calendarId?: string;
   status?: 'confirmed' | 'tentative' | 'cancelled' | string;
@@ -35,6 +37,7 @@ export interface CalendarEvent {
   recurringEventId?: string;
   originalStartTime?: EventDateTime;
   attendees?: EventAttendee[];
+  guestsCanModify?: boolean;
   organizer?: { email?: string; self?: boolean };
   extendedProperties?: { private?: Record<string, string>; shared?: Record<string, string> };
   reminders?: { useDefault?: boolean; overrides?: Array<{ method: string; minutes: number }> };
@@ -52,6 +55,9 @@ export interface CalendarListEntry {
   primary?: boolean;
   accessRole: string;
   backgroundColor?: string;
+  selected?: boolean;
+  hidden?: boolean;
+  defaultReminders?: Array<{ method: string; minutes: number }>;
   timeZone?: string;
 }
 

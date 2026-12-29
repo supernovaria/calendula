@@ -19,7 +19,8 @@ import type { ApiContext } from '../api/routes';
  * Rules a feature must follow:
  *  - Only job handlers and onCalendarChanged talk to Google (through ctx.google, which
  *    counts against the tick's budget). Route handlers read and write the brain's own
- *    tables and enqueue jobs.
+ *    tables and enqueue jobs. Exception: the calendar page (calendar/routes.ts), whose
+ *    requests show and edit your own events live, each with its own small budget.
  *  - Job kinds start with "<feature name>.".
  *  - Nothing personal in job payloads, activity entries or logs; seal it or hash it.
  */

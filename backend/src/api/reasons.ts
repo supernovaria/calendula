@@ -65,6 +65,8 @@ export const ERROR_CODES = [
   'rate_limited',        // 429
   'not_implemented',     // 501: arrives in a later build step
   'oauth_failed',        // { reason }
+  'google_error',        // 502: Google refused or didn't answer ({ http, reason? }); calendar page only
+  'not_connected',       // 409: the main account isn't linked, or needs reconnecting
   'internal_error',
 ] as const;
 

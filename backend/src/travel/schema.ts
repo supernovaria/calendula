@@ -174,4 +174,24 @@ export const TRAVEL_MIGRATIONS: Migration[] = [
       UPDATE travel_settings SET rev = rev + 1;
     `,
   },
+  {
+    id: 'travel/0007',
+    sql: `
+      -- How early to be for one trip (minutes, 0 = no buffer), set on the calendar page or by
+      -- changing the Buffer event in Google Calendar. Purged once the trip has passed.
+      CREATE TABLE travel_trip_buffers (
+        event_key TEXT PRIMARY KEY,
+        minutes INTEGER NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL
+      );
+      -- "Not needed" on a hint about a trip or time away.
+      CREATE TABLE travel_quiet (event_key TEXT PRIMARY KEY, end_ms INTEGER NOT NULL);
+      -- The length of the buffer block as written, to notice when you change it in Google Calendar.
+      ALTER TABLE travel_blocks ADD COLUMN buf_minutes INTEGER;
+      -- Between two trips you count as away only once you confirm it (DECISION_VERSION 8):
+      -- blocks move, but that's no "leave time changed" push.
+      UPDATE travel_settings SET rev = rev + 1;
+    `,
+  },
 ];

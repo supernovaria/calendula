@@ -1,12 +1,14 @@
 # Calendula
 
-A small helper for your Google Calendar that runs on your own free Cloudflare account. It does two things, and
-you can use either one alone:
+A small helper for your Google Calendar that runs on your own free Cloudflare account. It does three
+things, and you can use any of them alone:
 
 - **Travel blocks.** For events with a place, it adds a block for getting there (and home again), timed with
   Google Maps: by public transport, car, bike, on foot, or whichever is fastest.
 - **Invitations.** It watches calendars you follow from a second Google account and sends each event to your main
   calendar as an invitation, so only the ones you accept remind you.
+- **A calendar page.** Your week to look at, and an editor for changing one event or fifty at once from the keyboard or by dragging.
+  Everything saves to Google Calendar and can be undone for 7 days.
 
 ## Set up your own
 

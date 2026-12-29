@@ -176,6 +176,13 @@ const ICONS = {
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </>
   ),
+  shovel: (
+    <>
+      <path d="M21.56 4.56a1.5 1.5 0 0 1 0 2.122l-.47.47a3 3 0 0 1-4.212-.03 3 3 0 0 1 0-4.243l.44-.44a1.5 1.5 0 0 1 2.121 0z" />
+      <path d="M3 22a1 1 0 0 1-1-1v-3.586a1 1 0 0 1 .293-.707l3.355-3.355a1.205 1.205 0 0 1 1.704 0l3.296 3.296a1.205 1.205 0 0 1 0 1.704l-3.355 3.355a1 1 0 0 1-.707.293z" />
+      <path d="m9 15 7.879-7.878" />
+    </>
+  ),
   calendar: (
     <>
       <path d="M8 2v4" /><path d="M16 2v4" />
@@ -189,6 +196,23 @@ const ICONS = {
     </>
   ),
   // Travel: trip categories and the help link
+  // Lucide's circle-help without the circle; "sliders-horizontal" and "redo-2" follow.
+  question: (
+    <>
+      <path d="M8 8.6a4.2 4.2 0 0 1 8.1 1.4c0 2.8-4.1 3.6-4.1 5.6" /><path d="M12 20h.01" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M21 4h-7" /><path d="M10 4H3" /><path d="M21 12h-9" /><path d="M8 12H3" /><path d="M21 20h-5" /><path d="M12 20H3" />
+      <path d="M14 2v4" /><path d="M8 10v4" /><path d="M16 18v4" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.500 20H13" />
+    </>
+  ),
   'circle-help': (
     <>
       <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" />

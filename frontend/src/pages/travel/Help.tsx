@@ -219,11 +219,15 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
             <p>
               Say you take <span class="help-example">🚆 Berlin Südkreuz → Hamburg Hbf</span> on the 26th
               and <span class="help-example">🚆 Hamburg Hbf → Berlin Südkreuz</span> on the 31st. Calendula sees that the
-              second trip leaves from where the first one arrived, so you’re away in between.
+              second trip leaves from where the first one arrived.
             </p>
             <ul>
               <li>The trip back gets no block from home, only its buffer.</li>
-              <li>Events in Hamburg start from Hamburg Hbf, and their “Return home” blocks take you back there.</li>
+              <li>
+                It asks whether you’re away in between, on the Overview and in the Calendar. Once you’ve added the time
+                away, events in Hamburg start from there and their “Return home” blocks take you back there. Until then
+                they start from home.
+              </li>
               <li>After the trip back, your next event starts from Berlin Südkreuz if it’s within {arrival} hours, and from home after that.</li>
             </ul>
             <p>
@@ -237,7 +241,7 @@ function Help({ standalone = false }: { standalone?: boolean; params?: Record<st
               <dt>Buffer before events</dt>
               <dd>Every block arrives this many minutes before its event ({buffer} min{yours ? ', yours' : ' by default'}).</dd>
               <dt>Arrive early for trips</dt>
-              <dd>Trips use their own time instead, per kind: by default 25 minutes before a train, bus or ferry, 100 minutes before a flight.</dd>
+              <dd>Trips use their own time instead, per kind: by default 25 minutes before a train, bus or ferry, 100 minutes before a flight. One trip can have its own: drag its buffer in the Calendar, or change the buffer event in Google Calendar.</dd>
               <dt>Buffer as its own block</dt>
               <dd>
                 That spare time before a trip shows as its own small busy event, “Buffer · ” and the trip’s title. Turned

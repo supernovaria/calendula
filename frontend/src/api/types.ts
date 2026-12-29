@@ -23,7 +23,9 @@ export interface ApiErrorBody {
 
 export type ErrorCode =
   | 'unauthorized' | 'forbidden' | 'not_found' | 'method_not_allowed' | 'invalid' | 'conflict'
-  | 'rate_limited' | 'not_implemented' | 'oauth_failed' | 'internal_error';
+  | 'rate_limited' | 'not_implemented' | 'oauth_failed' | 'internal_error'
+  // The calendar page talks to Google while you wait
+  | 'google_error' | 'not_connected';
 
 /** backend/src/api/reasons.ts REASON_CODES */
 export type ReasonCode =
@@ -433,3 +435,78 @@ export type PushPayload =
   | { kind: 'going_changed'; change: 'moved' | 'place_changed' | 'cancelled'; event_start: IsoTime; old_start?: IsoTime; place_changed?: boolean }
   | { kind: 'health'; problem: 'connection_broken' | 'source_stale' | 'source_error' | 'job_failed'; needs_you_id: string; role?: ConnectionRole; source_id?: string; code?: string; job_kind?: string; http?: number }
   | { kind: 'test' };
+
+// ---- The calendar page (backend calendar/routes.ts) ----------------------------------
+
+export type CalAnswer = 'yes' | 'maybe' | 'no' | 'none';
+export interface CalReminder { method: string; minutes: number }
+
+export interface CalEvent {
+  cal: string;
+  id: string;
+  etag: string | null;
+  title: string;
+  place: string;
+  note: string;
+  start_ms: Epoch | null;
+  end_ms: Epoch | null;
+  start_date: PlainDate | null;
+  end_date: PlainDate | null; // exclusive
+  series: string | null;
+  color: string | null;
+  reminders: CalReminder[] | null;
+  busy: boolean;
+  answer: CalAnswer | null;
+  guests: number;
+  locked: boolean;
+  read_only: boolean;
+  link: string | null;
+  /** A travel block: the `key` of its event, and which leg ('out' | 'buf' | 'ret'). */
+  block: { of: string; leg: string } | null;
+  key?: string;
+  travel?: { mode: OverrideMode; buffer: number | null; quiet: boolean };
+}
+export interface CalCalendar {
+  id: string; name: string; primary: boolean; color: string | null; writable: boolean; shown: boolean; own: boolean; reminders: CalReminder[];
+}
+export interface CalRange {
+  events: CalEvent[];
+  errors: Array<{ cal: string; http: number }>;
+  /** Whether the sender account can send invites. */
+  sender: boolean;
+  calendars: CalCalendar[];
+}
+export interface CalFields {
+  title?: string;
+  place?: string;
+  note?: string;
+  time?: { start_ms: Epoch; end_ms: Epoch } | { start_date: PlainDate; end_date: PlainDate };
+  color?: string | null;
+  reminders?: CalReminder[] | null;
+  busy?: boolean;
+  answer?: CalAnswer;
+}
+export type CalOp =
+  | { op: 'patch'; cal: string; id: string; at: Epoch; etag?: string; set: CalFields; before: CalFields }
+  | { op: 'series'; cal: string; id: string; at: Epoch; set: CalFields; shift?: { days: number; minutes: number; length_minutes: number } }
+  | { op: 'move'; cal: string; id: string; at: Epoch; to: string }
+  | { op: 'delete'; cal: string; id: string; at: Epoch; etag?: string }
+  | { op: 'create'; cal: string; key: string; at: Epoch; set: CalFields; invite?: boolean; draft?: string };
+export interface CalEntry {
+  id: string; session: string; at: Epoch; label: string; undone: boolean; count: number; skipped: number;
+  events: Array<{ cal: string; id: string; at: Epoch }>;
+}
+export type CalEditError = 'changed' | 'gone' | 'series_days' | 'unsupported' | 'refused' | 'try_again';
+export interface CalEditResult {
+  results: Array<{ ok: true; id: string; event: CalEvent | null } | { ok: false; code: CalEditError }>;
+  entry: CalEntry | null;
+}
+export type CalLook = 'full' | 'faded' | 'struck' | 'striped' | 'strip_l' | 'strip_r' | 'hidden';
+export interface CalPrefs {
+  declined?: CalLook;
+  maybe?: CalLook;
+  travel_blocks?: boolean;
+  no_warning?: string[];
+  hidden_calendars?: string[];
+  shown_calendars?: string[];
+}

@@ -86,6 +86,11 @@ export class JobQueue {
     return this.sql.one(`SELECT 1 AS x FROM jobs WHERE dedupe_key = ? AND status = 'queued'`, key) !== null;
   }
 
+  /** Waiting or being worked on right now. */
+  isUnfinished(key: string): boolean {
+    return this.sql.one(`SELECT 1 AS x FROM jobs WHERE dedupe_key = ? AND status IN ('queued', 'running')`, key) !== null;
+  }
+
   earliestDueAt(): number | null {
     const row = this.sql.one<{ due: number | null }>(`SELECT MIN(due_at) AS due FROM jobs WHERE status = 'queued'`);
     return row?.due ?? null;
