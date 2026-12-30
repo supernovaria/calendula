@@ -57,7 +57,8 @@ function layout(evs: Ev[]): { segs: Seg[]; strips: Array<Seg & { side: 'l' | 'r'
 
   if (S.prefs.travel_blocks !== false) {
     const owners = new Map([...S.events.values()].filter((e) => e.key).map((e) => [e.key!, e]));
-    const drawn = new Set(timed);
+    // As drawn: while it's dragged or typed into, that's a copy of the event.
+    const drawn = new Map(timed.map((e) => [e.uid, e]));
     const now = new Set(S.blocks.map((b) => `${b.of} ${b.leg}`));
     for (const b of S.blocks) {
       let owner = owners.get(b.of);
@@ -67,8 +68,8 @@ function layout(evs: Ev[]): { segs: Seg[]; strips: Array<Seg & { side: 'l' | 'r'
         if (owner && now.has(`${owner.key} ${b.leg}`)) continue;
       }
       if (!owner) { segs.push(...seg(null, b.day, b.start, b.len, { b, leg: b.leg })); continue; }
-      const e = owner;
-      if (!drawn.has(e) || e.mode === 'skip' || b.leg === 'buf') continue;
+      const e = drawn.get(owner.uid);
+      if (!e || e.mode === 'skip' || b.leg === 'buf') continue;
       const at = b.leg === 'ret' ? e.start + shownLen(e) : e.start - store.bufferOf(e) - b.len;
       segs.push(...seg(e, e.day, at, b.len, { b, leg: b.leg }));
     }

@@ -394,3 +394,25 @@ export function matches(e: Ev, query: string, c: SearchContext): boolean {
       return hit !== !!m[1];
     }));
 }
+
+// ---- Reading Google again ---------------------------------------------------------------
+
+/** How often an open page reads Google again: while one of its windows has the keyboard, and while it only sits there. */
+export const READ_MS = 60_000;
+export const RESTING_MS = 5 * 60_000;
+/** Asked once a minute, give or take: a read that's nearly due is due. */
+export const readIsDue = (age: number, inUse: boolean) => age >= (inUse ? READ_MS : RESTING_MS) - 10_000;
+
+const DAYS_BEFORE = 21;
+const DAYS_AFTER = 35;
+/**
+ * The days to read for what's in the middle (`shown`: first day, day after the last). Usually weeks around it too, so
+ * the next page is there when you turn to it. `near`: only what's on screen and a day either side (a travel block can
+ * sit just outside), plus today if that's close by, which is listed beside every week.
+ */
+export function daysToRead([a, b]: [number, number], month: boolean, near: boolean, today: number): [number, number] {
+  const wide: [number, number] = [a - (month ? 7 : DAYS_BEFORE), month ? b + 7 : a + DAYS_AFTER];
+  if (!near) return wide;
+  const close = today >= wide[0] && today < wide[1];
+  return [Math.min(a - 1, close ? today : a), Math.max(b + 1, close ? today + 1 : b)];
+}
