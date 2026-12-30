@@ -1,5 +1,4 @@
-/* Set up your own (pages/setup/Setup.tsx). The layout and type come from the help page (travel.css). */
-.setup-intro p { color: var(--dim); }
+/* Set up your own (Guide.tsx). The layout and type come from the help page (travel.css). */
 
 /* The words to paste to Claude, with Copy beside them. */
 .setup-prompt {
@@ -14,7 +13,6 @@
 .setup-steps li::marker { color: var(--dim); font-variant-numeric: tabular-nums; }
 .setup-steps .kw { white-space: normal; overflow-wrap: anywhere; }
 
-.setup-sub { margin: 0; }
 
 .setup-soon { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .setup-ext { display: inline-block; margin-left: 3px; vertical-align: -1px; color: var(--dim); }
@@ -24,9 +22,6 @@
   .setup-prompt .btn { align-self: flex-end; }
 }
 
-.setup-intro .setup-lead { font-size: var(--fs-value); font-weight: 650; color: var(--heading-ink); }
-.setup-intro p:not(.setup-lead) { color: var(--text); }
-.setup-note { font-size: var(--fs-small); color: var(--dim) !important; }
 
 /* A helper's name with its icon (Travel Blocks, Event Invites). */
 .feat { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 600; white-space: nowrap; }
@@ -40,9 +35,95 @@
 .aside-toggle[aria-expanded="true"] { color: var(--ink); }
 .aside-text { display: block; margin: 4px 0 2px; padding: 6px 10px; border-left: 2px solid var(--tint); color: var(--dim); background: var(--surface-2); border-radius: 0 6px 6px 0; }
 
-.help-defs .is-optional { opacity: .55; }
 
 .setup-shot { margin: 4px 0; }
 .setup-shot img { display: block; width: 100%; max-width: 340px; height: auto; border-radius: 12px; border: var(--hair) solid var(--line); }
 .setup-shot figcaption { margin-top: 6px; font-size: var(--fs-small); color: var(--dim); }
 .aside-inline { color: var(--dim); }
+
+/* ---- Step by step (Guide.tsx) ---- */
+.guide .guide-rail a { display: flex; align-items: center; gap: 6px; }
+.guide-rail .help-toc-title { padding-top: 10px; }
+.guide-tick { flex: none; width: 12px; display: inline-flex; color: var(--ink); }
+.guide-rail .guide-link.is-done { color: var(--text); }
+.guide-rail .guide-link.is-on { color: var(--ink); background: var(--tint); font-weight: 600; }
+
+.guide-card { --guide-pad: 28px; max-width: 680px; display: flex; flex-direction: column; min-height: min(560px, calc(100vh - 120px)); overflow: clip; }
+/* The heading is the top of the seed packet on the landing page: warm paper, a striped edge. */
+.guide-head {
+  position: relative; display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 26px var(--guide-pad) 12px;
+  background: var(--packet-paper); --mark-sep: var(--packet-paper);
+}
+.guide-head::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 12px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--packet-paper) 80%, var(--packet-edge)) 0 7px, var(--packet-paper) 7px 14px);
+}
+.guide-head h2 { flex: 1; font-size: calc(var(--fs-title) + 2px); font-weight: 700; outline: none; text-wrap: balance; }
+.guide-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink); }
+.guide-mark { flex: none; }
+/* The packet's dashed line; the accent runs along it as you go. */
+.guide-bar {
+  --dash: transparent 6px 10px;
+  appearance: none; display: block; width: 100%; height: 2px; border: 0;
+  background: repeating-linear-gradient(90deg, var(--packet-edge) 0 6px, var(--dash)), var(--packet-paper);
+}
+.guide-bar::-webkit-progress-bar { background: none; }
+.guide-bar::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--fill) 0 6px, var(--dash)), var(--packet-paper); transition: width var(--t-mid) var(--ease); }
+.guide-bar::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(--fill) 0 6px, var(--dash)), var(--packet-paper); }
+.guide-step { flex: 1; padding: 22px var(--guide-pad) 24px; gap: 14px; }
+.guide-step > p { margin: 0; }
+.guide-step .setup-steps { gap: 12px; }
+.guide-step .setup-prompt { margin-top: 6px; }
+.guide-step .setup-shot { margin: 2px 0; }
+.guide-step .setup-shot img { max-width: min(100%, 460px); }
+/* So it's clear where the screenshot starts and ends. */
+[data-mode="dark"] .setup-shot img { border-color: var(--faint); }
+/* Google's pages at about their own text size. */
+.guide-step .setup-shot img[src*="unverified"] { max-width: min(100%, 300px); }
+.guide-step .setup-shot img[src*="in-production"] { max-width: 250px; }
+.guide-step .setup-shot img[src*="calendar-settings"] { max-width: min(100%, 380px); }
+.guide-step .setup-shot img[src*="app-"] { max-width: 100%; }
+.setup-prompt.is-code { align-items: center; padding: 5px 5px 5px 12px; }
+.setup-prompt.is-code .setup-prompt-text {
+  font: 500 var(--fs-control)/20px ui-monospace, 'Cascadia Mono', Consolas, monospace; overflow-wrap: anywhere;
+  max-height: 60px; overflow-y: auto;
+}
+.setup-host { max-width: 420px; margin-top: 6px; }
+.setup-host .text-input { width: 100%; }
+.setup-fill { margin: 6px 0; gap: 4px 12px; }
+.setup-keep { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r-control); background: var(--warn-tint); }
+.setup-keep .icon { flex: none; margin-top: 2px; color: var(--warn); }
+
+/* The rough overview. Room for five rows, so choosing who does the work moves nothing. */
+.setup-rough { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-height: 256px; }
+.setup-rough li { display: flex; align-items: center; gap: 14px; }
+.setup-rough-n {
+  flex: none; width: 34px; height: 42px; display: grid; place-items: center;
+  font-size: 30px; font-weight: 700; line-height: 1; color: var(--fill); font-variant-numeric: tabular-nums;
+}
+.setup-rough strong { display: block; font-weight: 650; }
+.setup-rough-text { color: var(--dim); }
+.setup-choices { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px 28px; padding-top: 16px; border-top: var(--hair) solid var(--line); }
+.setup-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.setup-choice .meta { max-width: 300px; }
+
+/* Always in reach, however long the step is. */
+.guide-foot {
+  position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 10px;
+  padding: 12px var(--guide-pad); background: var(--surface); border-top: var(--hair) solid var(--line);
+}
+.guide-foot .btn-ghost { margin-left: -8px; }
+.guide-count { flex: 1; font-size: var(--fs-small); color: var(--dim); font-variant-numeric: tabular-nums; }
+.guide-next { min-width: 96px; }
+
+@media (max-width: 900px) {
+  /* The bar and the count say where you are; the overview leads to the rest. */
+    .setup-prompt.is-code { flex-direction: row; }
+  .setup-prompt.is-code .btn { align-self: center; }
+  .guide .guide-rail { display: none; }
+  .guide-card { max-width: none; }
+}
+@media (max-width: 700px) {
+  .guide-card { --guide-pad: 16px; min-height: 0; }
+  .setup-choices { grid-template-columns: minmax(0, 1fr); }
+}

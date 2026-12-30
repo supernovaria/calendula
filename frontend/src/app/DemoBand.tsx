@@ -1,7 +1,7 @@
 /** The band above every page of the demo (lib/demo.ts): what it is, and the two ways out. */
 import { startSignIn } from '../api/client';
 import { Button } from '../components/ui';
-import { SETUP_PATH } from '../pages/setup/Setup';
+import { SETUP_PATH } from '../pages/setup/Guide';
 import { hrefFor, navigate } from './router';
 
 export function DemoBand() {

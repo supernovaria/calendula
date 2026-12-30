@@ -14,7 +14,7 @@ import { Mark } from '../components/Mark';
 import { Button } from '../components/ui';
 import { DEMO_BASE } from '../lib/demo';
 import type { SignInReason } from '../lib/signin';
-import { SETUP_PATH } from '../pages/setup/Setup';
+import { SETUP_PATH } from '../pages/setup/Guide';
 import { HELP_PATH } from '../pages/travel/helpLink';
 import { signInText } from '../wording';
 import { navigate } from './router';

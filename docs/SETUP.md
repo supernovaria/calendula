@@ -25,7 +25,7 @@ most of the steps below; you'll still need to sign in, approve things and enter 
 - **A Cloudflare account** on the free plan.
 - **A Google Cloud project with billing turned on.** The Calendar API is free, but the Maps APIs (Geocoding and
   Routes, for travel times) need a billing account with a payment card, even if you stay within the free allowance.
-- **A computer with Node.js 20 or newer** and a copy of this repository, to install and deploy it.
+- **A computer with Node.js 22.12 or newer** and a copy of this repository, to install and deploy it.
 
 ## Only one of the two?
 
@@ -67,7 +67,8 @@ Calendula read and write calendars and look up travel times. Link a billing acco
 ### 3. Set up Google's sign-in screen
 
 Under **Google Auth Platform** (older consoles: **OAuth consent screen**), choose *External*, give the app a name
-and your email address, and save. Then, under **Audience**, set the publishing status to **In production**.
+and your email address, and save. Then, under **Audience**, choose **Publish app**, so the publishing status says **In
+production**. (The button stays grey until the app has its name and email address.)
 
 This matters: while an app is in *Testing*, Google ends its sign-ins after 7 days, and Calendula would lose access
 to your calendars every week.
@@ -89,7 +90,7 @@ Keep the client ID and client secret for step 6. They let Calendula ask for acce
 ### 5. Create the Maps key
 
 Under **APIs & Services → Credentials**, create an API key. Edit it, and under **API restrictions** choose
-*Restrict key* and tick only **Geocoding API** and **Routes API**. A key limited to these two can't be misused for
+*Restrict key* and tick only **Geocoding API** and **Routes API** (the list only has APIs you turned on in step 2). A key limited to these two can't be misused for
 other paid Google services if it ever leaks.
 
 ### 6. Install and deploy Calendula
@@ -111,6 +112,10 @@ Then, in the `backend/` folder:
    names the events it creates after `LOOKUP_KEY`; if that key is lost and replaced, it can't recognise its own
    events any more and creates every invitation and travel block a second time.
 5. Run `npx wrangler deploy`.
+
+Easier than step 3's one by one: Calendula's own guide (`/setup`, step "Hand it the keys") has a command that generates
+the keys into one git-ignored file, `secrets.backup.local`, with empty places for the rest. Deploy first, fill it in,
+then send all of them with `npx wrangler secret bulk secrets.backup.local`. That file is also the private copy.
 
 Calendula also wakes itself once an hour as a safety net. Cloudflare's free plan allows 5 such schedules per
 account. If yours already has 5, remove the `[triggers]` section from `wrangler.toml`: Calendula still works,

@@ -138,17 +138,20 @@
 .shortcuts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -6px 8px 0; }
 .shortcuts-head h2 { margin: 0; }
 
+/* The seed packet (landing page, setup guide): warm paper, a little darker stripe along the top. */
+.landing, .guide {
+  --packet-paper: color-mix(in srgb, var(--surface) 86%, #f1d9a6);
+  --packet-edge: color-mix(in srgb, var(--line) 60%, #d9c193);
+}
+[data-mode="dark"] :is(.landing, .guide) { --packet-paper: color-mix(in srgb, var(--surface) 92%, #f1d9a6); }
+
 /* ---- Landing page (app/Landing.tsx) ---- */
 .landing {
   --mark-sep: var(--bg);
-  /* The seed packet: warm paper, a little darker stripe along the top. */
-  --packet-paper: color-mix(in srgb, var(--surface) 86%, #f1d9a6);
-  --packet-edge: color-mix(in srgb, var(--line) 60%, #d9c193);
   --packet-w: 280px;
   height: 100%; display: flex; justify-content: center; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(32px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
 }
-[data-mode="dark"] .landing { --packet-paper: color-mix(in srgb, var(--surface) 92%, #f1d9a6); }
 .landing-box { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 900px; }
 
 .packet {

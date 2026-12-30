@@ -4,7 +4,7 @@
  */
 import { Icon } from '../components/icons';
 import { Mark } from '../components/Mark';
-import { Setup, SETUP_PATH } from '../pages/setup/Setup';
+import { Guide, SETUP_PATH } from '../pages/setup/Guide';
 import { Help } from '../pages/travel/Help';
 import { navigate, path } from './router';
 
@@ -19,8 +19,8 @@ export function PublicShell() {
           <span class="brand-name">Calendula</span>
         </a>
       </header>
-      <main class="public-main">
-        <div class="content">{path.value === SETUP_PATH ? <Setup standalone /> : <Help standalone />}</div>
+      <main class="public-main" key={path.value}>
+        <div class="content">{path.value === SETUP_PATH ? <Guide /> : <Help standalone />}</div>
       </main>
     </div>
   );

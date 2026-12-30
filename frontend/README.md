@@ -56,7 +56,7 @@ and "Sign in", plus a link to the help page):
 - otherwise the landing page, while one quiet `GET /api/v1/me` checks for a session the flag doesn't know about
   (a JSON answer with an account switches to the app).
 
-The wording is `signInText` in `wording/index.ts`. Help pages (`PUBLIC_PATHS`: `/travel/help`) show signed out in
+The wording is `signInText` in `wording/index.ts`. Help pages (`PUBLIC_PATHS`: `/travel/help`, `/setup`) show signed out in
 a small shell (`app/PublicShell.tsx`: ‹ mark Calendula, back to the landing page), with no API call; their links
 into the app open the demo.
 
@@ -94,6 +94,8 @@ src/
                          pauses, rules (buffers, trips) and colour, Advanced (owns the time zone); the help page
                          /travel/help (Help.tsx, sections linkable as #id via helpLink.tsx); state.ts (GET once,
                          PATCH per field), periods.ts, colours.ts and upcoming.ts (pure)
+  pages/setup/           Grow your own, step by step (/setup): Guide.tsx, which steps for whom in steps.ts; screenshots in
+                         public/setup, each with a -dark version
   pages/settings/        Google accounts, notifications and push (push.ts), appearance, devices;
                          Settings › Advanced (/settings/advanced): invitations config, errors, queue, runs, API use
   components/ui.tsx      Button, IconButton, Card, StatusTiles, Chip, Switch, Slider, Select, Segmented, TextField,

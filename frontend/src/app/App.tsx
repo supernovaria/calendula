@@ -13,7 +13,7 @@ import { UndoSnackbar } from '../components/Snackbar';
 import { MOCK_AVAILABLE, mockScenario } from '../api/client';
 import { cx } from '../lib/cx';
 import { demo } from '../lib/demo';
-import { Setup, SETUP_PATH } from '../pages/setup/Setup';
+import { Guide, SETUP_PATH } from '../pages/setup/Guide';
 import { COMPARE_PATH, COMPARE_TITLE, YourCalendar } from '../pages/calendar/YourCalendar';
 import { DemoBand } from './DemoBand';
 
@@ -81,7 +81,7 @@ export function App() {
       <main class="main">
         {calendar ? <CALENDAR.component /> : setup || compare ? (
           <div class="subpage" key={p}>
-            <div class="content">{setup ? <Setup /> : <><YourCalendar /><GrowFooter /></>}</div>
+            <div class="content">{setup ? <Guide /> : <><YourCalendar /><GrowFooter /></>}</div>
           </div>
         ) : sub ? (
           <div class="subpage" key={p}>
