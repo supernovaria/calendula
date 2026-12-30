@@ -5,8 +5,9 @@ compatibility_flags = ["nodejs_compat"]
 
 # The app's address. Cloudflare creates the DNS record and certificate for a custom domain on
 # deploy (the zone must be on this account). The workers.dev address stays on, but the worker
-# answers every request there with a 308 to PUBLIC_ORIGIN (front-door.ts).
-routes = [{ pattern = "calendula.nova-projects.cc", custom_domain = true }]
+# answers every request there with a 308 to PUBLIC_ORIGIN (front-door.ts). So does any second,
+# shorter address listed here.
+routes = [{ pattern = "calendula.nova-projects.cc", custom_domain = true }, { pattern = "cl.nova-projects.cc", custom_domain = true }]
 workers_dev = true
 
 # One brain per installation (a SQLite-backed Durable Object, available on the free plan).

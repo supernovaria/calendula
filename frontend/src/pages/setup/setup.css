@@ -59,8 +59,9 @@
   background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--packet-paper) 80%, var(--packet-edge)) 0 7px, var(--packet-paper) 7px 14px);
 }
 .guide-head h2 { flex: 1; font-size: calc(var(--fs-title) + 2px); font-weight: 700; outline: none; text-wrap: balance; }
-.guide-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink); }
-.guide-mark { flex: none; }
+.guide-icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: var(--ink); }
+/* The overview isn't a step yet: the accent is for those. */
+.guide-icon.is-resting { color: var(--text); }
 /* The packet's dashed line; the accent runs along it as you go. */
 .guide-bar {
   --dash: transparent 6px 10px;

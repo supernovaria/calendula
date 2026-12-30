@@ -109,8 +109,8 @@ function Overview({ s, set }: StepProps) {
         {has.travel(s.want) && (
           <Aside label="Then why a payment card?">
             Google Maps asks for one before it gives out travel times. It includes a free allowance each month, about
-            10,000 lookups per service; one calendar uses a few hundred, around a thousand with Fastest. Em, who made Calendula, has been using it for a
-            year and has never been charged.{' '}
+            10,000 lookups per service; one calendar uses a few hundred, around a thousand with Fastest. I used the
+            Travel Blocks for about a year and have not been charged yet.{' '}
             <Out href={MAPS_PRICING}>Google’s prices</Out>
           </Aside>
         )}
@@ -564,9 +564,8 @@ export function Guide() {
 
         <article class="card guide-card">
           <header class="guide-head">
-            <StepIcon step={step} />
             <h2 ref={heading} tabIndex={-1}>{i === 0 ? 'Sow your own!' : step.title}</h2>
-            {step.id !== 'done' && <Mark size={46} view="front" class="guide-mark" />}
+            <StepIcon step={step} />
           </header>
           <progress class="guide-bar" value={i} max={steps.length - 1} aria-label={`Step ${i + 1} of ${steps.length}`} />
           <section class="help-section guide-step" key={step.id}>
@@ -591,7 +590,7 @@ export function Guide() {
 
 /** How far the plant is: dig, sow, water, sprout, bloom. */
 function StepIcon({ step }: { step: Step }) {
-  return <span class="guide-icon" aria-hidden="true">{step.grows === 'bloom' ? <Mark size={40} view="front" /> : <Icon name={GROWTH[step.grows]} size={34} strokeWidth={1.5} />}</span>;
+  return <span class={cx('guide-icon', step.grows === 'packet' && 'is-resting')} aria-hidden="true">{step.grows === 'bloom' ? <Mark size={48} view="front" /> : <Icon name={GROWTH[step.grows]} size={42} strokeWidth={1.4} />}</span>;
 }
 const GROWTH: Record<Exclude<Step['grows'], 'bloom'>, IconName> = {
   packet: 'flower', dig: 'shovel', sow: 'seeds', water: 'watering-can', sprout: 'sprout-soil',
