@@ -8,7 +8,7 @@ import { path } from '../../app/router';
 import { ApiError } from '../../api/client';
 import { Icon } from '../../components/icons';
 import { AppLink } from '../../components/Page';
-import { Button, IconButton, InlineError, Keys, Spinner, useVisibleInterval } from '../../components/ui';
+import { Button, IconButton, InlineError, Keys, Spinner } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { List } from './List';
 import { Month } from './Month';
@@ -191,7 +191,7 @@ export function CalendarEditor() {
     // Such a link is about something to decide.
     if (!isNaN(at)) { store.setEditing(true); void store.goTo(at); } else void store.refresh();
   }, [p]);
-  useVisibleInterval(store.refreshIfIdle, 60_000);
+  useEffect(() => store.watch(window), []);
 
   const tab = (id: Tab, label: string) => (
     <button type="button" class={cx('cw-tab', S.tab === id && 'is-on')} aria-pressed={S.tab === id} onClick={() => { store.save(); S.tab = id; store.bump(); }}>{label}</button>

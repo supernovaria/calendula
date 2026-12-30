@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BLANK, dateOf, dayFromIso, dayOf, isoDay, matches, minuteOf, missing, msOf, plainText, readDay, readLength, readReminder, readTime, routeLink, movedId, fromWire, tripOf, weekday, wireTime, withTrip, type Ev,
+  BLANK, dateOf, dayFromIso, daysToRead, readIsDue, dayOf, isoDay, matches, minuteOf, missing, msOf, plainText, readDay, readLength, readReminder, readTime, routeLink, movedId, fromWire, tripOf, weekday, wireTime, withTrip, type Ev,
 } from './model';
 import { look, tipFor } from './suggest';
 import { THEME_IDS, THEMES, NEUTRALS } from '../../theme/themes';
@@ -115,5 +115,25 @@ describe('Google Maps links', () => {
     expect(routeLink('Old mill 1', 'Garden, Berlin', 'transit', { day, minute: 18 * 60 + 55 }))
       .toBe(`https://www.google.com/maps/dir/Old%20mill%201/Garden%2C%20Berlin/data=!4m6!4m5!2m3!6e1!7e2!8j${Date.UTC(2027, 0, 6, 18, 55) / 1000}!3e3`);
     expect(routeLink('', 'Garden', 'bicycle', null)).toBe('https://www.google.com/maps/dir//Garden/data=!4m2!4m1!3e1');
+  });
+});
+
+describe('keeping an open page current', () => {
+  it('reads every minute while in use, every five while it only sits there', () => {
+    expect(readIsDue(30_000, true)).toBe(false);
+    expect(readIsDue(59_900, true)).toBe(true); // the clock is a little early
+    expect(readIsDue(4 * 60_000, false)).toBe(false);
+    expect(readIsDue(5 * 60_000, false)).toBe(true);
+  });
+  it('reads weeks around the one shown when you go there, and only what’s on screen to keep it current', () => {
+    const week: [number, number] = [20_000, 20_007];
+    expect(daysToRead(week, false, false, 20_003)).toEqual([19_979, 20_035]);
+    expect(daysToRead(week, false, true, 20_003)).toEqual([19_999, 20_008]);
+  });
+  it('takes today along when it’s close by, and leaves it to its own read when it’s far', () => {
+    const week: [number, number] = [20_000, 20_007];
+    expect(daysToRead(week, false, true, 20_020)).toEqual([19_999, 20_021]);
+    expect(daysToRead(week, false, true, 19_990)).toEqual([19_990, 20_008]);
+    expect(daysToRead(week, false, true, 20_100)).toEqual([19_999, 20_008]);
   });
 });

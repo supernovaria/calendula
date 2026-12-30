@@ -38,11 +38,11 @@ export async function popOut(): Promise<void> {
     window.focus();
   });
   render(<Overview popped />, d.body);
-  // The page itself stops reading while its tab is hidden.
-  const again = setInterval(() => { if (w.closed) close(); else { store.refreshIfIdle(); store.bump(); } }, 60_000);
+  // It stays current also while the page's own tab is hidden.
+  const unwatch = store.watch(w);
   const withPage = () => w.close();
   const close = () => {
-    clearInterval(again); watch.disconnect(); removeEventListener('pagehide', withPage);
+    unwatch(); watch.disconnect(); removeEventListener('pagehide', withPage);
     render(null, d.body);
     if (open === w) open = null;
   };

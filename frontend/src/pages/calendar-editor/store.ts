@@ -9,7 +9,7 @@ import type * as T from '../../api/types';
 import { errorText } from '../../wording';
 import {
   addMonths, awayPlace, BLANK, byTime, can, clock, dateOf, dayFromIso, dayOf, dayText, editable, endDay, fromWire, inStrip, isAway, isDone, joinRem, KINDS, length, matches,
-  minuteOf, missing, monthOf, movedId, msOf, pageOf, plainText, plural, readDay, readLength, readTime, remMinutes, remText, remToWire, shownLen, signed, tripOf, TRIP_NAME, weekday, weeksOf, wireTime, withTrip,
+  minuteOf, missing, monthOf, movedId, msOf, pageOf, plainText, plural, daysToRead, readDay, readIsDue, readLength, readTime, remMinutes, remText, remToWire, shownLen, signed, tripOf, TRIP_NAME, weekday, weeksOf, wireTime, withTrip,
   type Ev, type Kind,
 } from './model';
 import { look, tipFor, type Around, type Offer, type Tip } from './suggest';
@@ -178,8 +178,10 @@ export function pickingDate(): Ev | null {
 
 // ---- Loading ----------------------------------------------------------------------------
 
-const DAYS_BEFORE = 21;
-const DAYS_AFTER = 35;
+/** Coming back to the page reads it again, unless that just happened. */
+const JUST_READ_MS = 20_000;
+/** When what's in the middle was last asked for. */
+let readAt = -Infinity;
 /** A search first reads this much, then goes on back in time. */
 const SEARCH_BEFORE = 90;
 const SEARCH_AFTER = 400;
@@ -236,10 +238,14 @@ function merge(r: T.CalRange, from: number, to: number): void {
     S.events.set(e.uid, e);
     here.add(e.uid);
   }
+  // A calendar that couldn't be read this time keeps what it had: missing from the answer doesn't mean gone.
+  const unread = new Set(r.errors.map((x) => x.cal));
   for (const e of [...S.events.values()]) {
-    if (e.id && !here.has(e.uid) && !e.gone && endDay(e) > from && e.day < to) { S.events.delete(e.uid); S.sel.delete(e.uid); }
+    if (e.id && !here.has(e.uid) && !e.gone && !unread.has(e.cal) && endDay(e) > from && e.day < to) { S.events.delete(e.uid); S.sel.delete(e.uid); }
   }
-  S.blocks = [...S.blocks.filter((b) => b.day < from || b.day >= to), ...blocks];
+  // Every block that reaches into these days came back, also one that starts the evening before.
+  const outside = (b: Block) => b.day >= to || b.day * 1440 + b.start + b.len <= from * 1440;
+  S.blocks = [...S.blocks.filter((b) => outside(b) || unread.has(b.cal)), ...blocks];
   S.calendars = r.calendars;
   S.sender = r.sender;
   S.unreadable = r.errors.map((x) => r.calendars.find((c) => c.id === x.cal)?.name ?? x.cal);
@@ -270,7 +276,8 @@ async function load(from: number, to: number, fresh = false, what: 'shown' | 'se
     if (mine && mine === newest) {
       S.loaded = true;
       S.loadError = null;
-      S.read = [from, to];
+      // A read of only what's on screen leaves the days around it as they were read before.
+      if (!(S.read[0] <= from && to <= S.read[1])) S.read = [from, to];
     } else if (what === 'search') S.loaded = true;
     return true;
   } catch (e) {
@@ -278,16 +285,18 @@ async function load(from: number, to: number, fresh = false, what: 'shown' | 'se
     if (what === 'search') S.searchGap = true; // said above the results
     else if (from <= today() && today() < to) S.todayFailed = true;
     if (mine && mine === newest) S.loadError = e;
+    if (what === 'shown') readAt = -Infinity; // tried again in a minute, also while the page only sits there
     return false;
   } finally {
     loading--;
     bump();
   }
 }
-export function refresh(fresh = false): Promise<boolean> {
-  const [a, b] = daysShown();
-  const [from, to] = [a - (S.view === 'month' ? 7 : DAYS_BEFORE), S.view === 'month' ? b + 7 : a + DAYS_AFTER];
+/** `near`: only what's on screen (and today), to keep an open page current; the weeks around it are read when you go there. */
+export function refresh(fresh = false, near = false): Promise<boolean> {
+  readAt = Date.now();
   const t = today();
+  const [from, to] = daysToRead(daysShown(), S.view === 'month', near, t);
   // Further away, today is still listed beside the week.
   if (t < from || t >= to) void load(t, t + 1, fresh, 'today');
   return load(from, to, fresh);
@@ -308,9 +317,49 @@ function refreshLater(): void {
   if (later) clearTimeout(later);
   later = setTimeout(() => { later = null; refreshNow(); }, 8000);
 }
-/** Called every minute and when the page comes back into view. */
+/** Reads again unless something is going on. While you're only looking, just what's on screen. */
 export function refreshIfIdle(): void {
-  if (!loading && !queue.length && !running && !S.live) void refresh();
+  if (!loading && !queue.length && !running && !S.live) void refresh(false, !editing.value);
+}
+
+// ---- Keeping an open page current ---------------------------------------------------------
+// One clock for the page and its small window. Every minute it redraws (the line for now, what's
+// over), and reads Google again when that's due: every minute while one of the windows has the
+// keyboard, every five while they only sit there. With no window in view nothing runs at all.
+
+const windows = new Set<Window>();
+let ticking: ReturnType<typeof setTimeout> | null = null;
+const seen = () => [...windows].some((w) => !w.closed && w.document.visibilityState === 'visible');
+const inUse = () => [...windows].some((w) => !w.closed && w.document.hasFocus());
+/** On the minute, so the line for now moves when the clock does. */
+const nextMinute = () => { ticking = setTimeout(everyMinute, 60_000 - (Date.now() % 60_000) + 50); };
+
+function everyMinute(): void {
+  ticking = null;
+  if (!seen()) return;
+  nextMinute();
+  bump();
+  // A new day: today's list starts over.
+  if (readIsDue(Date.now() - readAt, inUse()) || (S.todayRead !== null && S.todayRead !== today())) refreshIfIdle();
+}
+/** Back in view, or clicked into. */
+function cameBack(): void {
+  if (!seen()) return;
+  if (Date.now() - readAt >= JUST_READ_MS) refreshIfIdle();
+  if (!ticking) { bump(); nextMinute(); }
+}
+/** Keeps the calendar current while this window shows it. Returns how to stop. */
+export function watch(w: Window): () => void {
+  windows.add(w);
+  w.document.addEventListener('visibilitychange', cameBack);
+  w.addEventListener('focus', cameBack);
+  if (!ticking && seen()) nextMinute();
+  return () => {
+    windows.delete(w);
+    w.document.removeEventListener('visibilitychange', cameBack);
+    w.removeEventListener('focus', cameBack);
+    if (!windows.size && ticking) { clearTimeout(ticking); ticking = null; }
+  };
 }
 
 /** Search looks further than the week: a year ahead, and back to the first event. */
